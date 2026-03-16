@@ -1,0 +1,14 @@
+[package]
+name = "Rust_Implementation"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Finite fields and polynomials (The bread and butter of Sum-Check)
+ark-ff = "0.4.2"
+ark-poly = "0.4.2"
+ark-std = "0.4.0"
+
+# For benchmarking your protocol performance later
+criterion = "0.5.1"
+
