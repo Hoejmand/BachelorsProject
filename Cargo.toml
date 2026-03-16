@@ -5,10 +5,16 @@ edition = "2024"
 
 [dependencies]
 # Finite fields and polynomials (The bread and butter of Sum-Check)
-ark-ff = "0.4.2"
-ark-poly = "0.4.2"
-ark-std = "0.4.0"
+ark-ff = "0.5.0"
+ark-poly = "0.5.0"
+ark-std = "0.5.0"
 
-# For benchmarking your protocol performance later
-criterion = "0.5.1"
+# Vectors
+bitvec = "1"
+
+
+
+
+# For benchmarking
+criterion = "0.8.2"
 
