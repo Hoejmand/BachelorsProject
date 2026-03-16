@@ -2,13 +2,25 @@ use std::marker::PhantomData;
 use ark_ff::{Field, Zero};
 use bitvec::prelude::*;
 
+// STRUCT FOR HYPERCUBE
 pub struct BooleanHypercube<F: Field> {
     n: u32,
     current: u64,
     _field: PhantomData<F>,
 }
 
+// CONSTRUCTOR FOR HYPERCUBE
+impl<F: Field> BooleanHypercube<F> {
+    pub fn new(n: u32) -> Self {
+        Self {
+            n,
+            current: 0,
+            _field: PhantomData,
+        }
+    }
+}
 
+// ITERATE THROUGH A HYPERCUBE
 impl<F: Field> Iterator for BooleanHypercube<F> {
     type Item = Vec<F>;
 
@@ -33,15 +45,6 @@ impl<F: Field> Iterator for BooleanHypercube<F> {
                                 true  => F::one(), })
                             .collect(),
             );
-        }
-    }
-}
-impl<F: Field> BooleanHypercube<F> {
-    pub fn new(n: u32) -> Self {
-        Self {
-            n,
-            current: 0,
-            _field: PhantomData,
         }
     }
 }

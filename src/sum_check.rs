@@ -46,12 +46,15 @@ fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
     return result;
 }
 
+
+
+
 fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
     g: &P,
     j: usize,
     r: &[F],
 ) -> SparsePolynomial<F> {
-    let mut res = SparsePolynomial::<F>::zero();
+    let mut result = SparsePolynomial::<F>::zero();
 
     // A Boolean hypercube over variables X_{j+1}...X_{n}.
     for x_point in BooleanHypercube::<F>::new((g.num_vars() - j - 1) as u32) {
@@ -61,9 +64,9 @@ fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
         point.extend(x_point.into_iter());
 
         let r = multi_to_univariate_at_xj(g, j, &point);
-        res += &r;
+        result += &r;
     }
 
-    res
+    result
 }
 
