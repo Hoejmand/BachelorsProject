@@ -8,7 +8,6 @@ pub struct Prover<F: Field> {
     g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,
     c_1: F,
     r: Vec<F>,
-    num_vars: usize,
 }
 
 impl<F: Field> Prover<F> {
@@ -25,7 +24,6 @@ impl<F: Field> Prover<F> {
         Self {
             g,
             c_1,
-            num_vars,
             r: Vec::with_capacity(num_vars),
         }
     }

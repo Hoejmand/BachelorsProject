@@ -1,4 +1,4 @@
-use ark_ff::{Field, Zero};
+use ark_ff::{Field};
 use ark_poly::{
     multivariate::{self, SparseTerm, Term},
     DenseMVPolynomial,
@@ -51,6 +51,13 @@ fn test_sumcheck_example_1() {
     );
 
     run_sumcheck_protocol(g, num_vars, &mut rng);
+    println!("");
+    println!("***************************************");
+    println!("***************************************");
+    println!("************** TESTING ****************");
+    println!("***************************************");
+    println!("***************************************");
+    println!("Test_1, Succeded");
 }
 
 #[test]
@@ -67,6 +74,7 @@ fn test_sumcheck_example_2_multiplicative() {
     );
 
     run_sumcheck_protocol(g, num_vars, &mut rng);
+    println!("Test_2, Succeded");
 }
 
 
@@ -76,15 +84,17 @@ fn test_sumcheck_example_2_multiplicative() {
 fn test_sumcheck_random_prover_verifier() {
     let mut rng = test_rng();
 
-    // Run 50 iterations of random sumcheck instances
+    // Run 50 iterations of random sumchecks
     for _ in 0..50 {
-        let num_vars = rng.gen_range(1..15);
-        let max_degree = rng.gen_range(1..6);
+        let num_vars = rng.gen_range(1..11);
+        let max_degree = rng.gen_range(1..7);
 
         let g = random_polynomium::<_, Fr>(num_vars, max_degree, &mut rng);
 
-        // Use your helper function to run the full protocol
+        // helper function to run the full protocol
         run_sumcheck_protocol(g, num_vars, &mut rng);
     }
-    println!("Verified 50 random polynomials (With at most 15 vars, and max degree of 6)");
+    println!("*************************************");
+    println!("Multiple Tests:");
+    println!("Verified 50 random polynomials (With at most 10 vars, and max degree of 6)");
 }

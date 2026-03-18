@@ -6,7 +6,7 @@ use ark_std::rand::Rng;
 /// n - degree of poly
 /// C_1 - the value claimed to be true answer by the [`Prover`].
 /// g - the polynimial itself for oracle access by the [`Verifier`].
-/// 
+///
 pub struct Verifier<F: Field> {
     n: usize,
     c_1: F,
@@ -36,9 +36,11 @@ impl<F: Field> Verifier<F> {
         }
     }
 
+    /*
     pub fn set_c_1(&mut self, c_1: F) {
         self.c_1 = c_1;
     }
+    */
 
     /// Round function for the [`Verifier`]
     ///
