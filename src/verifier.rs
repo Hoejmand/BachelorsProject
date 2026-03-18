@@ -3,6 +3,10 @@ use ark_poly::{multivariate, univariate, Polynomial};
 use ark_std::rand::Rng;
 
 /// Struct for the Verifier
+/// n - degree of poly
+/// C_1 - the value claimed to be true answer by the [`Prover`].
+/// g - the polynimial itself for oracle access by the [`Verifier`].
+/// 
 pub struct Verifier<F: Field> {
     n: usize,
     c_1: F,
@@ -19,13 +23,13 @@ pub enum VerifierRoundResult<F: Field> {
 impl<F: Field> Verifier<F> {
     /// Create the new state of the [`Verifier`].
     ///
-    /// $n$ - degree of the polynomial
-    /// $C_1$ - the value claimed to be true answer by the [`Prover`].
-    /// $g$ - the polynimial itself for oracle access by the [`Verifier`].
-    pub fn new(n: usize, g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>) -> Self {
+    /// n - degree of the polynomial
+    /// C_1 - the value claimed to be true answer by the [`Prover`].
+    /// g - the polynimial itself for oracle access by the [`Verifier`].
+    pub fn new(n: usize, c_1 : F, g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>) -> Self {
         Self {
             n,
-            c_1: F::zero(),
+            c_1: c_1,
             g_part: Vec::with_capacity(n),
             r: Vec::with_capacity(n),
             g,
@@ -37,7 +41,7 @@ impl<F: Field> Verifier<F> {
     }
 
     /// Round function for the [`Verifier`]
-    /// 
+    ///
     pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
         let r_j = F::rand(rng);
         if self.r.is_empty() {

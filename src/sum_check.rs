@@ -1,25 +1,16 @@
-use ark_ff::{Field, Zero};
-use ark_poly::{multivariate, univariate, DenseMVPolynomial, Polynomial};
-use ark_poly::multivariate::Term;
-use bitvec::prelude::*;
-use univariate::SparsePolynomial;
 use crate::boolean_hypercube::BooleanHypercube;
-
-
-/// SUM CHECK MAIN
-fn main() {
-    // Run the sum_check
-
-    println!("SUCCES:)")
-}
+use ark_ff::{Field, Zero};
+use ark_poly::multivariate::Term;
+use ark_poly::{univariate, DenseMVPolynomial};
+use univariate::SparsePolynomial;
 
 
 
 /// Turn a multivariate polynomial into a univariate polynomial
 ///
-/// @param poly: Multivariate-Polynomium we want to make Univariate
-/// @param j: index
-/// @param at: a 'read-only'-slice of the previous determined values by the sum
+/// poly: Multivariate-Polynomium we want to make Univariate
+/// j: index
+/// at: a 'read-only'-slice of the previous determined coordinates by the sum in ['multi_to_univariate_with_fixed_vars']
 ///
 fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
     poly: &P,
