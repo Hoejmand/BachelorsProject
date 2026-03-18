@@ -10,7 +10,7 @@ use ark_std::rand::Rng;
 pub struct Verifier<F: Field> {
     n: usize,
     c_1: F,
-    g_part: Vec<univariate::SparsePolynomial<F>>,
+    g_prev: Option<univariate::SparsePolynomial<F>>,
     r: Vec<F>,
     g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,
 }
@@ -30,7 +30,7 @@ impl<F: Field> Verifier<F> {
         Self {
             n,
             c_1: c_1,
-            g_part: Vec::with_capacity(n),
+            g_prev: None,
             r: Vec::with_capacity(n),
             g,
         }
@@ -43,7 +43,6 @@ impl<F: Field> Verifier<F> {
     */
 
     /// Round function for the [`Verifier`]
-    ///
     pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
         let r_j = F::rand(rng);
         if self.r.is_empty() {
@@ -51,7 +50,7 @@ impl<F: Field> Verifier<F> {
             if self.c_1 != g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one()) {
                 Err(())
             } else {
-                self.g_part.push(g_j);
+                self.g_prev = Some(g_j);
                 self.r.push(r_j);
 
                 Ok(VerifierRoundResult::JthRound(r_j))
@@ -64,14 +63,14 @@ impl<F: Field> Verifier<F> {
             ))
         } else {
             // j-th round
-            let g_jprev = self.g_part.last().unwrap();
+            let g_jprev = &self.g_prev;
             let r_jprev = self.r.last().unwrap();
 
-            if g_jprev.evaluate(r_jprev) != (g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one())) {
+            if g_jprev.clone().expect("Option(g.prev) was None in j'th round").evaluate(r_jprev) != (g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one())) {
                 return Err(());
             }
 
-            self.g_part.push(g_j);
+            self.g_prev = Some(g_j);
             self.r.push(r_j);
 
             Ok(VerifierRoundResult::JthRound(r_j))
