@@ -2,6 +2,7 @@ use ark_ff::Field;
 use ark_poly::{multivariate, univariate, Polynomial};
 use ark_std::rand::Rng;
 
+/// Struct for the Verifier
 pub struct Verifier<F: Field> {
     n: usize,
     c_1: F,
@@ -35,6 +36,8 @@ impl<F: Field> Verifier<F> {
         self.c_1 = c_1;
     }
 
+    /// Round function for the [`Verifier`]
+    /// 
     pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
         let r_j = F::rand(rng);
         if self.r.is_empty() {

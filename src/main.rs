@@ -4,5 +4,20 @@ mod prover;
 mod verifier;
 
 fn main() {
-    println!("Hello, world!");
+    run_all_tests();
+}
+
+fn run_all_tests() {
+    example1();
+    // ETC...
+}
+
+
+
+/*
+TEST EXAMPLES:
+ */
+
+fn example1() {
+    
 }

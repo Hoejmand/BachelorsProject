@@ -5,9 +5,8 @@ use bitvec::prelude::*;
 use univariate::SparsePolynomial;
 use crate::boolean_hypercube::BooleanHypercube;
 
-/*
-SUM CHECK:
- */
+
+/// SUM CHECK MAIN
 fn main() {
     // Run the sum_check
 
@@ -15,13 +14,13 @@ fn main() {
 }
 
 
-/*
-Turn a multivariate polynomial into a univariate polynomial
 
-@param poly: Multivariate-Polynomium we want to make Univariate
-@param j: index
-@param at: a 'read-only'-slice of the previous determined values by the sum
-*/
+/// Turn a multivariate polynomial into a univariate polynomial
+///
+/// @param poly: Multivariate-Polynomium we want to make Univariate
+/// @param j: index
+/// @param at: a 'read-only'-slice of the previous determined values by the sum
+///
 fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
     poly: &P,
     j: usize,
@@ -48,13 +47,12 @@ fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
 
 
 
-/*
-Computing Prover's j-th round univariate polynomials
 
-Each round Prover has to send Verifier a univariate polynomial that is claimed to be
-    --> sum g(r_1, r_2, ... r_{j-1}, X_j, ..., {X_n})
-
- */
+/// Computing Prover's j-th round univariate polynomials
+///
+/// Each round Prover has to send Verifier a univariate polynomial that is claimed to be
+///   --> sum g(r_1, r_2, ... r_{j-1}, X_j, ..., {X_n})
+///
 pub fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
     g: &P,
     j: usize,
