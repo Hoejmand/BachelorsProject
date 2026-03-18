@@ -1,0 +1,71 @@
+use ark_ff::Field;
+use ark_poly::{multivariate, univariate, Polynomial};
+use ark_std::rand::Rng;
+
+pub struct Verifier<F: Field> {
+    n: usize,
+    c_1: F,
+    g_part: Vec<univariate::SparsePolynomial<F>>,
+    r: Vec<F>,
+    g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,
+}
+
+pub enum VerifierRoundResult<F: Field> {
+    JthRound(F),
+    FinalRound(bool),
+}
+
+impl<F: Field> Verifier<F> {
+    /// Create the new state of the [`Verifier`].
+    ///
+    /// $n$ - degree of the polynomial
+    /// $C_1$ - the value claimed to be true answer by the [`Prover`].
+    /// $g$ - the polynimial itself for oracle access by the [`Verifier`].
+    pub fn new(n: usize, g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>) -> Self {
+        Self {
+            n,
+            c_1: F::zero(),
+            g_part: Vec::with_capacity(n),
+            r: Vec::with_capacity(n),
+            g,
+        }
+    }
+
+    pub fn set_c_1(&mut self, c_1: F) {
+        self.c_1 = c_1;
+    }
+
+    pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
+        let r_j = F::rand(rng);
+        if self.r.is_empty() {
+            // First Round
+            if self.c_1 != g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one()) {
+                Err(())
+            } else {
+                self.g_part.push(g_j);
+                self.r.push(r_j);
+
+                Ok(VerifierRoundResult::JthRound(r_j))
+            }
+        } else if self.r.len() == (self.n - 1) {
+            // Last round
+            self.r.push(r_j);
+            Ok(VerifierRoundResult::FinalRound(
+                g_j.evaluate(&r_j) == self.g.evaluate(&self.r),
+            ))
+        } else {
+            // j-th round
+            let g_jprev = self.g_part.last().unwrap();
+            let r_jprev = self.r.last().unwrap();
+
+            if g_jprev.evaluate(r_jprev) != (g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one())) {
+                return Err(());
+            }
+
+            self.g_part.push(g_j);
+            self.r.push(r_j);
+
+            Ok(VerifierRoundResult::JthRound(r_j))
+        }
+    }
+}

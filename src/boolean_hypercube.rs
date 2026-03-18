@@ -4,7 +4,7 @@ use bitvec::prelude::*;
 
 // STRUCT FOR HYPERCUBE
 pub struct BooleanHypercube<F: Field> {
-    n: u32,
+    v: u32,
     current: u64,
     _field: PhantomData<F>,
 }
@@ -13,11 +13,12 @@ pub struct BooleanHypercube<F: Field> {
 impl<F: Field> BooleanHypercube<F> {
     pub fn new(n: u32) -> Self {
         Self {
-            n,
+            v: n,
             current: 0,
             _field: PhantomData,
         }
     }
+
 }
 
 // ITERATE THROUGH A HYPERCUBE
@@ -26,7 +27,7 @@ impl<F: Field> Iterator for BooleanHypercube<F> {
 
     fn next(&mut self) -> Option<Self::Item> {
         // Check if you have reached the last bit
-        if self.current == 2u64.pow(self.n) {
+        if self.current == 2u64.pow(self.v) {
             return None;
         } else {
             // Make u64 to a vector for each byte (8 long)
@@ -39,7 +40,7 @@ impl<F: Field> Iterator for BooleanHypercube<F> {
 
             // Map the values from Booleans to 0 and 1.
             // Return the final vector, the next number represented as a bit-string (vector of 0 and 1).
-            return Some(slice.iter().take(self.n as usize)
+            return Some(slice.iter().take(self.v as usize)
                             .map(|f| match *f {
                                 false => F::zero(),
                                 true  => F::one(), })

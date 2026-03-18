@@ -20,7 +20,7 @@ Turn a multivariate polynomial into a univariate polynomial
 
 @param poly: Multivariate-Polynomium we want to make Univariate
 @param j: index
-@param at: a 'read-only'-slice of the previous determined values for variables up to 'j'
+@param at: a 'read-only'-slice of the previous determined values by the sum
 */
 fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
     poly: &P,
@@ -48,8 +48,14 @@ fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
 
 
 
+/*
+Computing Prover's j-th round univariate polynomials
 
-fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
+Each round Prover has to send Verifier a univariate polynomial that is claimed to be
+    --> sum g(r_1, r_2, ... r_{j-1}, X_j, ..., {X_n})
+
+ */
+pub fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
     g: &P,
     j: usize,
     r: &[F],
@@ -58,13 +64,14 @@ fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
 
     // A Boolean hypercube over variables X_{j+1}...X_{n}.
     for x_point in BooleanHypercube::<F>::new((g.num_vars() - j - 1) as u32) {
+        // Create a vector of the parameters to g
         // [r_1,...,r_{j-1},1,X_{j+1},...,X_n]
         let mut point = r.to_vec();
         point.push(F::one());
         point.extend(x_point.into_iter());
 
-        let r = multi_to_univariate_at_xj(g, j, &point);
-        result += &r;
+        let intermediate_res = multi_to_univariate_at_xj(g, j, &point);
+        result += &intermediate_res;
     }
 
     result
