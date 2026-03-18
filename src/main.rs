@@ -27,7 +27,7 @@ pub fn run_sumcheck_protocol<R: Rng>(
     let mut verifier = Verifier::new(num_vars, prover.c_1(), g);
 
     // Protocol Execution
-    let mut r_prev = Fr::zero(); // Now works because `ark_ff::Zero` is imported
+    let mut r_prev = Fr::zero();
 
     for j in 0..num_vars {
         // Prover generates the univariate polynomial for round j
@@ -36,6 +36,7 @@ pub fn run_sumcheck_protocol<R: Rng>(
         // Verifier processes g_j and replies with a random challenge
         let verifier_res = verifier.round(g_j, rng).expect("Verifier rejected the proof during a round");
 
+        // Either finished an iteration or finished the whole check
         match verifier_res {
             VerifierRoundResult::JthRound(r_j) => {
                 r_prev = r_j; // Pass challenge to Prover for next round

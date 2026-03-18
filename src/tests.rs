@@ -17,7 +17,6 @@ fn random_polynomium<R: Rng, F: Field>(l: usize, d: usize, rng: &mut R) -> multi
     random_terms.push((F::rand(rng), SparseTerm::new(vec![])));
 
     for _ in 1..num_terms {
-        // FIX: Collect into a Vec, then wrap in SparseTerm
         let term_vec: Vec<(usize, usize)> = (0..l)
             .filter_map(|i| {
                 if rng.gen_bool(0.5) {
