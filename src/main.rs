@@ -6,7 +6,7 @@ use crate::prover::Prover;
 use crate::verifier::{Verifier, VerifierRoundResult};
 
 mod boolean_hypercube;
-mod sum_check;
+mod multi_to_uni;
 mod prover;
 mod verifier;
 mod tests;

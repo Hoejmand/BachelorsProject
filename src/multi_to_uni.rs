@@ -33,7 +33,7 @@ fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
         let new_coeff = *coeff * eval;
         result += &SparsePolynomial::from_coefficients_slice(&[(power, new_coeff)]);
     }
-    return result;
+    result
 }
 
 
