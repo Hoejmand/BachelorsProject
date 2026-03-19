@@ -22,11 +22,7 @@ impl<F: Field> Prover<F> {
             c_1 += g.evaluate(&point);
         }
 
-        Self {
-            g,
-            c_1,
-            r: Vec::with_capacity(num_vars),
-        }
+        Self {g, c_1, r: Vec::with_capacity(num_vars)}
     }
 
     /// Get the value C_1 that prover claims equal true answer.
@@ -35,9 +31,9 @@ impl<F: Field> Prover<F> {
     }
 
     /// Round function for the [`Prover`]
-    /// 
-    /// Add the previous challenge to the r vector and then 
-    /// make the multivariate polynomial to a univariate with fixed vars 
+    ///
+    /// Add the previous challenge to the r vector and then
+    /// make the multivariate polynomial to a univariate with fixed vars
     pub fn round(&mut self, r_prev: F, j: usize) -> univariate::SparsePolynomial<F> {
         if j != 0 {
             self.r.push(r_prev);

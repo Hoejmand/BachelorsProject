@@ -24,7 +24,8 @@ pub fn run_sumcheck_protocol<R: Rng>(
 ) {
     // Setup
     let mut prover = Prover::new(g.clone());
-    let mut verifier = Verifier::new(num_vars, prover.c_1(), g);
+    let c_1 = prover.c_1();
+    let mut verifier = Verifier::new(num_vars, c_1, g);
 
     // Protocol Execution
     let mut r_prev = Fr::zero();
