@@ -34,7 +34,7 @@ pub fn run_sumcheck_protocol<R: Rng>(
         let g_j = prover.round(r_prev, j);
 
         // Verifier processes g_j and replies with a random challenge
-        let verifier_res = verifier.round(g_j, rng).expect("Verifier rejected the proof during a round");
+        let verifier_res = verifier.round(g_j, rng).expect("Verifier rejected the proof during round");
 
         // Either finished an iteration or finished the whole check
         match verifier_res {

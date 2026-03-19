@@ -43,8 +43,8 @@ impl<F: Field> Iterator for BooleanHypercube<F> {
             return Some(slice.iter().take(self.v as usize)
                             .map(|f| match *f {
                                 false => F::zero(),
-                                true  => F::one(), })
-                            .collect(),
+                                true  => F::one(), 
+                            }).collect(),
             );
         }
     }

@@ -11,7 +11,7 @@ use crate::run_sumcheck_protocol;
 
 fn random_polynomium<R: Rng, F: Field>(l: usize, d: usize, rng: &mut R) -> multivariate::SparsePolynomial<F, SparseTerm> {
     let mut random_terms = Vec::new();
-    let num_terms = rng.gen_range(2..20); // A bit more variety
+    let num_terms = rng.gen_range(2..20); // Random amount of terms
 
     // Add a constant term so it's not a zero polynomial
     random_terms.push((F::rand(rng), SparseTerm::new(vec![])));
@@ -77,8 +77,6 @@ fn test_sumcheck_example_2_multiplicative() {
 }
 
 
-
-
 #[test]
 fn test_sumcheck_random_prover_verifier() {
     let mut rng = test_rng();
@@ -90,7 +88,7 @@ fn test_sumcheck_random_prover_verifier() {
 
         let g = random_polynomium::<_, Fr>(num_vars, max_degree, &mut rng);
 
-        // helper function to run the full protocol
+        // run the full protocol
         run_sumcheck_protocol(g, num_vars, &mut rng);
     }
     println!("*************************************");

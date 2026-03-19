@@ -45,8 +45,10 @@ impl<F: Field> Verifier<F> {
     /// Round function for the [`Verifier`]
     pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
         let r_j = F::rand(rng);
+        
         if self.r.is_empty() {
             // First Round
+            // Verifier checks: C_1 == g_j (0) + g_j (1)
             if self.c_1 != g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one()) {
                 Err(())
             } else {
@@ -55,17 +57,18 @@ impl<F: Field> Verifier<F> {
 
                 Ok(VerifierRoundResult::JthRound(r_j))
             }
+            
         } else if self.r.len() == (self.n - 1) {
             // Last round
             self.r.push(r_j);
-            Ok(VerifierRoundResult::FinalRound(
-                g_j.evaluate(&r_j) == self.g.evaluate(&self.r),
-            ))
+            Ok(VerifierRoundResult::FinalRound(g_j.evaluate(&r_j) == self.g.evaluate(&self.r)))
+            
         } else {
             // j-th round
             let g_jprev = &self.g_prev;
             let r_jprev = self.r.last().unwrap();
 
+            // Verifier checks: g_{j-1} (r_{j-1}) == g_j (0) + g_j (1)
             if g_jprev.clone().expect("Option(g.prev) was None in j'th round").evaluate(r_jprev) != (g_j.evaluate(&F::zero()) + g_j.evaluate(&F::one())) {
                 return Err(());
             }
