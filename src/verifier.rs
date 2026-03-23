@@ -37,9 +37,12 @@ impl<F: Field> Verifier<F> {
     */
 
     /// Round function for the [`Verifier`]
-    pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
+    pub fn round<R: Rng>(&mut self, g_j: univariate::SparsePolynomial<F>, j: usize, rng: &mut R, ) -> Result<VerifierRoundResult<F>, ()> {
         // Create the challenge
         let r_j = F::rand(rng);
+
+        // Check: g_j of degree most deg_j(g)
+        if !check_degree(self.g.clone(), g_j.clone(), j) { return Err(()) }
 
         if self.r.is_empty() {
             // First Round
@@ -74,4 +77,23 @@ impl<F: Field> Verifier<F> {
             Ok(VerifierRoundResult::JthRound(r_j))
         }
     }
+}
+
+fn check_degree<F: Field> (g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>, g_j: univariate::SparsePolynomial<F>, j:usize) -> bool {
+    let deg_g_j = g_j.degree();
+
+    // SPARSEPOLY: [(COEFF ,(INDEX, POWER)), ..., (COEFF ,(INDEX, POWER))]
+    let deg_j_of_g = g.terms
+        .iter()
+        .map(|(_, term)| {
+            // Find exponent of x_j in this term
+            term.iter()
+                .find(|(i, _)| *i == j)
+                .map(|(_, pow)| *pow)
+                .unwrap_or(0)
+        })
+        .max()
+        .unwrap_or(0);
+
+    return deg_g_j <= deg_j_of_g
 }

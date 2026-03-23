@@ -3,7 +3,6 @@ use ark_ff::Field;
 use ark_poly::{multivariate, univariate, DenseMVPolynomial, Polynomial};
 use crate::boolean_hypercube::BooleanHypercube;
 use crate::multi_to_uni::multi_to_univariate_with_fixed_vars;
-use crate::verifier::Verifier;
 
 pub struct Prover<F: Field> {
     g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,

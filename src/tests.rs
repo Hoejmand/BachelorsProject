@@ -38,9 +38,10 @@ fn random_polynomium<R: Rng, F: Field>(l: usize, d: usize, rng: &mut R) -> multi
 fn test_sumcheck_example_1() {
     let mut rng = test_rng();
 
-    // g(x_0, x_1, x_2) = 2x_0 + x_0*x_2 + x_1
+    // g(x_0, x_1, x_2) = 2x_0^2 + x_0*x_2 + x_1
     let num_vars = 3;
-    let term1 = (Fr::from(2u32), SparseTerm::new(vec![(0, 1)]));
+    //                     COEFF                            (Index, Power)
+    let term1 = (Fr::from(2u32), SparseTerm::new(vec![(0, 2)]));
     let term2 = (Fr::from(1u32), SparseTerm::new(vec![(0, 1), (2, 1)]));
     let term3 = (Fr::from(1u32), SparseTerm::new(vec![(1, 1)]));
 
