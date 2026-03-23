@@ -83,6 +83,7 @@ fn check_degree<F: Field> (g: multivariate::SparsePolynomial<F, multivariate::Sp
     let deg_g_j = g_j.degree();
 
     // SPARSEPOLY: [(COEFF ,(INDEX, POWER)), ..., (COEFF ,(INDEX, POWER))]
+    // (INDEX, POWER) is called a ´term´
     let deg_j_of_g = g.terms
         .iter()
         .map(|(_, term)| {
