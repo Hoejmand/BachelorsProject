@@ -6,6 +6,7 @@ mod circuit;
 mod tests;
 mod verifier;
 mod prover;
+mod variate_polynomial;
 
 fn main() {
     println!("Hello, world!");

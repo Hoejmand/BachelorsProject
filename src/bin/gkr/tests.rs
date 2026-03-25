@@ -2,6 +2,7 @@ use super::*;
 use ark_bls12_381::Fr;
 use ark_ff::Field;
 use crate::circuit::{evaluate_circuit, Gate, Gatetype, Layer};
+use crate::variate_polynomial::{compute_MLE};
 fn fr(n: u64) -> Fr {
     Fr::from(n)
 }
@@ -42,4 +43,27 @@ fn test_two_layer_hand_crafted() {
 
     // Output layer
     assert_eq!(evaluated[0][0], fr(21), "Mult(3,7) should be 21");
+}
+
+#[cfg
+(test)]
+mod tests {
+    use super::*;
+    use ark_bls12_381::Fr;
+
+    #[test]
+    fn test_create_mle_two_vars() {
+        let f = |x: &[u64]| Fr::from(x[0] + 2 * x[1]);
+
+        let mle = compute_MLE(f, 2);
+
+        let expected = vec![
+            Fr::from(0), // [0,0]
+            Fr::from(1), // [1,0]
+            Fr::from(2), // [0,1]
+            Fr::from(3), // [1,1]
+        ];
+
+        assert_eq!(mle.evaluations, expected);
+    }
 }
