@@ -1,7 +1,6 @@
-use crate::Circuit;
 use super::*;
 use ark_bls12_381::Fr;
-use ark_ff::One;
+use ark_ff::Field;
 use crate::circuit::{evaluate_circuit, Gate, Gatetype, Layer};
 fn fr(n: u64) -> Fr {
     Fr::from(n)
@@ -19,7 +18,7 @@ fn test_two_layer_hand_crafted() {
     ];
 
     // Output layer: one Mult gate.
-    // Gate 0: Mult(middle[0], middle[1])  →  3 * 7 = 21
+    // gate 0: Mult(middle[0], middle[1])  →  3 * 7 = 21
     let output_layer: Layer = vec![
         Gate::new(Gatetype::Mult, 0, 1),
     ];
