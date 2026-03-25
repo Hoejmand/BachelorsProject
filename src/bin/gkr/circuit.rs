@@ -1,19 +1,19 @@
-use std::collections::{HashSet, LinkedList};
 use ark_ff::{Field};
 use rand::Rng;
+use rand::seq::SliceRandom;
 
 #[derive(Clone, Copy)]
 pub enum Gatetype {Add, Mult}
 pub struct Gate {typ: Gatetype, left_in: usize, right_in: usize}
-type Layer = Vec<Gate>;
-type Circuit = Vec<Layer>; // Vec[Vec[Gate]]
+pub type Layer = Vec<Gate>;
+pub(crate) type Circuit = Vec<Layer>; // Vec[Vec[Gate]]
 
 // Circuit[i][j] -> Gate ´G´
 // G = {typ, left_in, right_in}
 // Circuit[i+1][G.left_in] -> The left input-gate for gate ´G´
 // Circuit[i+1][G.right_in] -> The right input-gate for gate ´G´
 
-type EvaluatedCircuit = Vec<Vec<F>>;
+pub(crate) type EvaluatedCircuit<F: Field> = Vec<Vec<F>>;
 
 
 impl Gate {
@@ -31,17 +31,11 @@ impl Gate {
 }
 
 
-impl Layer {
-    pub fn add(&mut self, gate: Gate) {
-        self.push(gate);
-    }
-}
-
 /// Creates a random circuit with each `Layer` having at most `Width` gates.
 /// Each layer has to be fully connected to the one above, meaning each output,
 /// has to become input to the layer below.
 /// Output-Layer is at index 0
-pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, rng: R) -> Circuit {
+pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R) -> Circuit {
     let mut circuit: Circuit = Vec::new();
     // Our GKR impl. has 1 output gate
     let mut current_width = 1;
@@ -52,22 +46,22 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, rng: R) -> 
         let min_width_next = std::cmp::max(1, current_width / 2);
         let max_width_next = std::cmp::min(current_width * 2, max_width);
 
-        let width_next = rng.gen_range(min_width_next, max_width_next);
+        let width_next = rng.gen_range(min_width_next..=max_width_next);
 
         // Pool of input-gates
         // Ensures each gate below is connected to a gate above
         let mut pool_of_connections: Vec<usize> = (0.. width_next).collect();
 
         while pool_of_connections.len() < 2 * current_width {
-            pool_of_connections.push(rng.gen_range(0, width_next));
+            pool_of_connections.push(rng.gen_range(0..=width_next));
         }
         // Shuffle pool, to make it random
-        pool_of_connections.shuffle(rng);
+        pool_of_connections.shuffle(&mut rng);
 
 
         // Create gates and assign connections from the pool
         // This ensures that it's fully connected
-        for _j in 0..current_width {
+        for j in 0..current_width {
             let typ = if rng.gen_bool(0.5) { Gatetype::Add } else { Gatetype::Mult};
             // Pick (0,1), then (2,3), etc.
             let left_in = pool_of_connections[2*j];
@@ -117,5 +111,5 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     // We reverse it so evaluated_circuit[0] becomes the final output layer, matching `Circuit`.
     evaluated_circuit.reverse();
 
-    evaluated_circuit
+    return evaluated_circuit
 }

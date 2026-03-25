@@ -9,8 +9,8 @@ mod boolean_hypercube;
 mod multi_to_uni;
 mod prover;
 mod verifier;
+#[cfg(test)]
 mod tests;
-
 fn main() {
     println!("Hello, world!");
 }
