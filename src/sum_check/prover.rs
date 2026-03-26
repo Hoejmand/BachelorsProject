@@ -2,16 +2,17 @@ use ark_ff::Field;
 use ark_poly::{multivariate, univariate, DenseMVPolynomial, Polynomial};
 use crate::sum_check::multi_to_uni::multi_to_univariate_with_fixed_vars;
 use crate::sum_check::boolean_hypercube::BooleanHypercube;
+use crate::sum_check::SumCheckPoly;
 
-pub struct Prover<F: Field> {
-    g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,
+pub struct Prover<F: Field, P: SumCheckPoly<F>> {
+    g: P,
     c_1: F,
     r: Vec<F>,
 }
 
-impl<F: Field> Prover<F> {
+impl<F: Field, P:SumCheckPoly<F>> Prover<F, P> {
     /// Create a new [`Prover`] with the polynomial g.
-    pub fn new(g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>) -> Self {
+    pub fn new(g: P) -> Self {
         let num_vars = g.num_vars();
 
         // Sum the polynomial over the boolean hypercube to get C_1
@@ -36,7 +37,7 @@ impl<F: Field> Prover<F> {
         if j != 0 {
             self.r.push(r_prev);
         }
-        multi_to_univariate_with_fixed_vars(&self.g, j, &self.r)
+        self.g.to_univariate_in_round_j(j, &self.r)
     }
 }
 

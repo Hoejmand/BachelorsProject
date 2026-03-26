@@ -5,6 +5,7 @@ use ark_poly::DenseMultilinearExtension;
 use ark_std::iterable::Iterable;
 use rand::Rng;
 use rand::seq::SliceRandom;
+use crate::gkr::variate_polynomial::compute_MLE;
 
 #[derive(Clone, Copy)]
 pub enum Gatetype {Add, Mult}
@@ -134,10 +135,28 @@ pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usi
     }
 }
 
+// Takes a vector as input, and changes it to a boolean mapping of its indexes, mapping to its values.
+pub fn convert_to_boolean_mapping<F: Field>(
+    evaluations: Vec<F>,
+) -> impl Fn(&[u64]) -> F {
+
+    // This closure will be returned
+    move |bits: &[u64]| {
+
+        // Step 1: Convert the binary vector to a decimal index
+        let mut index = 0;
+        for i in 0..bits.len() {
+            index = index * 2 + bits[i] as usize;
+        }
+
+        // Step 2: Return the value at that index
+        evaluations[index]
+    }
+}
+
 pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
     let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
     let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
-
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer
         for j in 0..n { // Iterates every combination for the gate
             for k in 0..n {
@@ -147,6 +166,9 @@ pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExt
             }
         }
     }
+    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize; // Num_vars
+    let x = convert_to_boolean_mapping(evaluations);
+    // compute_MLE(x,num_vars);
     todo!()
 }
 

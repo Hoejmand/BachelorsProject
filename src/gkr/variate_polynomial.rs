@@ -39,27 +39,3 @@ pub fn compute_MLE<F:Field, Func> (f: Func, num_vars: usize) -> DenseMultilinear
 
 
 
-
-
-
-
-
-pub struct W<F: Field> {
-    add_i: DenseMultilinearExtension<F>,
-    mul_i: DenseMultilinearExtension<F>,
-    w_b: DenseMultilinearExtension<F>,
-    w_c: DenseMultilinearExtension<F>,
-}
-
-impl<F: Field> W<F> {
-    pub fn new(
-        add_i: DenseMultilinearExtension<F>,
-        mul_i: DenseMultilinearExtension<F>,
-        w_b: DenseMultilinearExtension<F>,
-        w_c: DenseMultilinearExtension<F>,
-    ) -> Self {
-        Self { add_i, mul_i, w_b, w_c, }
-    }
-
-
-}

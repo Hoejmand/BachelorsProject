@@ -6,7 +6,7 @@ mod tests {
     use ark_bls12_381::Fr;
     use ark_ff::Field;
     use ark_poly::Polynomial;
-    use crate::gkr::circuit::{evaluate_circuit, Gate, Gatetype, Layer};
+    use crate::gkr::circuit::{convert_to_boolean_mapping, evaluate_circuit, Gate, Gatetype, Layer};
     use crate::gkr::variate_polynomial::{compute_MLE};
     fn fr(n: u64) -> Fr {
         Fr::from(n)
@@ -60,8 +60,8 @@ mod tests {
         // This corresponds to some layer in the circuit, mapping to the values of the gates on the next layer
         let f = |input: &[u64]| -> Fr {
             match input {
-                [0,0] => Fr::from(3), 
-                [1,0] => Fr::from(2), 
+                [0,0] => Fr::from(3),
+                [1,0] => Fr::from(2),
                 [0,1] => Fr::from(1),
                 [1,1] => Fr::from(0),
                 _ => panic!("Invalid input"),
@@ -83,5 +83,17 @@ mod tests {
         println!("x = {}", x.to_string());
 
         assert_eq!(mle.evaluations, expected);
+    }
+
+    #[test]
+    fn test_boolean_mapping() {
+        let input = vec![
+            Fr::from(10), // [0,0]
+            Fr::from(20), // [1,0]
+            Fr::from(30), // [0,1]
+            Fr::from(40), // [1,1]
+        ];
+
+        let result = convert_to_boolean_mapping(input);
     }
 }
