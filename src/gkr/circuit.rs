@@ -171,7 +171,7 @@ pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExt
     compute_MLE(x,num_vars)
 }
 
-pub fn mult_i<F:Field>(circuit: Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
     let gate = &circuit[layer][gate_index];
 
     if (gate.typ == Gatetype::Mult && gate.left_in == b && gate.right_in == c) {
@@ -182,5 +182,18 @@ pub fn mult_i<F:Field>(circuit: Circuit, layer: usize, gate_index: usize, b: usi
 }
 
 pub fn mult_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
-    todo!()
+    let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
+    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
+    for i in 0..circuit[layer].len() { // Iterates every gate in the layer
+        for j in 0..n { // Iterates every combination for the gate
+            for k in 0..n {
+                // Evaluate all combinations for the gate with add_i helper
+                let evaluation: F = mult_i(&circuit, layer, i, j, k);
+                evaluations.push(evaluation);
+            }
+        }
+    }
+    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
+    let x = convert_to_boolean_mapping(evaluations);
+    compute_MLE(x,num_vars)
 }

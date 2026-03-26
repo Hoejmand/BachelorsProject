@@ -102,4 +102,30 @@ mod tests {
         println!("value1 = {:?}, value2 = {:?}", value1, value2);
         
     }
+
+    #[test]
+    fn test_add_MLE() {
+        // Build the circuit manually.
+        // Middle layer: two Add gates
+        //   gate 0: Add(input[0], input[1])  →  1 + 2 = 3
+        //   gate 1: Add(input[2], input[3])  →  3 + 4 = 7
+        let middle_layer: Layer = vec![
+            Gate::new(Gatetype::Add, 0, 1),
+            Gate::new(Gatetype::Add, 2, 3),
+        ];
+
+        // Output layer: one Mult gate.
+        // gate 0: Mult(middle[0], middle[1])  →  3 * 7 = 21
+        let output_layer: Layer = vec![
+            Gate::new(Gatetype::Mult, 0, 1),
+        ];
+
+        let circuit: Circuit = vec![output_layer, middle_layer];
+
+        // Input: [1, 2, 3, 4]
+        let input: Vec<Fr> = vec![fr(1), fr(2), fr(3), fr(4)];
+
+        let evaluated = evaluate_circuit(&circuit, input);
+
+    }
 }
