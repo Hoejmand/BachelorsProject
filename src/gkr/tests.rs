@@ -94,6 +94,12 @@ mod tests {
             Fr::from(40), // [1,1]
         ];
 
-        let result = convert_to_boolean_mapping(input);
+        let map = convert_to_boolean_mapping(input);
+        let value1 = map(&[0,0]);
+        let value2 = map(&[1,0]);
+        let value3 = map(&[0,1]);
+        let value4 = map(&[1,1]);
+        println!("value1 = {:?}, value2 = {:?}", value1, value2);
+        
     }
 }

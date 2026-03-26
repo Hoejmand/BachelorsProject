@@ -166,10 +166,9 @@ pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExt
             }
         }
     }
-    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize; // Num_vars
+    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
     let x = convert_to_boolean_mapping(evaluations);
-    // compute_MLE(x,num_vars);
-    todo!()
+    compute_MLE(x,num_vars)
 }
 
 pub fn mult_i<F:Field>(circuit: Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {

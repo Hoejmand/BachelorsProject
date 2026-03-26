@@ -77,6 +77,7 @@ impl<F: Field + Iterable> Verifier<F> {
         self.m.push(q.evaluate(&r_star));
 
         // Update the random point for the next layer: r_{i+1} = l(r*)
+        // Step 3.4 in protocol
         let r_i_plus_1 = b_star.iter().zip(c_star.iter())
             .map(|(b, c)| b_star + r_star * (c_star - b_star))
             .collect();

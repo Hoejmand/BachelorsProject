@@ -36,6 +36,5 @@ pub struct LayerPoly<F:Field> {
     pub add_i: DenseMultilinearExtension<F>,
     pub mult_i: DenseMultilinearExtension<F>,
     pub w_i_plus_1: DenseMultilinearExtension<F>,
-    pub k: usize, // size of variable b and c
-
+    pub k_i_plus_1: usize, // size of variable b and c
 }
