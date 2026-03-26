@@ -39,8 +39,8 @@ impl<F: Field + Iterable> Verifier<F> {
 
         //let mut sumcheck_verifier = SumCheckVerifier::new(self.m.len(), self.m.last(), ???);
 
-        let add_i: DenseMultilinearExtension<F> = add_i_MLE(vec![], 0);
-        let mult_i: DenseMultilinearExtension<F> = mult_i_MLE(vec![], 0);
+        let add_i: DenseMultilinearExtension<F> = add_i_MLE(&vec![], 0);
+        let mult_i: DenseMultilinearExtension<F> = mult_i_MLE(&vec![], 0);
 
 
         //self.state = VerifierState::RunningSumCheck { // bc: Vec::new(),

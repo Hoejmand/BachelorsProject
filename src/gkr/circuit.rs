@@ -1,4 +1,4 @@
-use std::arch::aarch64::int32x2_t;
+//use std::arch::aarch64::int32x2_t;
 use std::cmp::PartialEq;
 use ark_ff::{Field};
 use ark_poly::DenseMultilinearExtension;
@@ -154,8 +154,13 @@ pub fn convert_to_boolean_mapping<F: Field>(
     }
 }
 
-pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
-    let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
+pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize) -> DenseMultilinearExtension<F> {
+    //let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
+    let n = if layer + 1 < circuit.len() {
+        circuit[layer + 1].len()
+    } else {
+        0
+    };
     let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer
         for j in 0..n { // Iterates every combination for the gate
@@ -181,7 +186,7 @@ pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: us
     }
 }
 
-pub fn mult_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
+pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize) -> DenseMultilinearExtension<F> {
     let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
     let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer
