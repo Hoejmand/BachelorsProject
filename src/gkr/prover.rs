@@ -1,5 +1,9 @@
 use ark_ff::Field;
-use crate::circuit::{evaluate_circuit, Gate, Gatetype, Layer, EvaluatedCircuit, Circuit};
+use crate::gkr::circuit::{evaluate_circuit, Gate, Gatetype, Layer, EvaluatedCircuit, Circuit};
+use crate::sum_check::{
+    prover::Prover as SumCheckProver,
+    verifier::{Verifier as SumCheckVerifier, VerifierRoundResult},
+};
 
 
 pub struct Prover<F:Field> {

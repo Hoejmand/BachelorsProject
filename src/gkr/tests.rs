@@ -4,8 +4,8 @@ use super::*;
 mod tests {
     use super::*;
     use ark_bls12_381::Fr;
-    use crate::circuit::{evaluate_circuit, Gate, Gatetype, Layer};
-    use crate::variate_polynomial::{compute_MLE};
+    use crate::gkr::circuit::{evaluate_circuit, Gate, Gatetype, Layer};
+    use crate::gkr::variate_polynomial::{compute_MLE};
     fn fr(n: u64) -> Fr {
         Fr::from(n)
     }

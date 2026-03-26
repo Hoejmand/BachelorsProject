@@ -1,20 +1,18 @@
+pub mod boolean_hypercube;
+pub mod multi_to_uni;
+pub mod prover;
+pub mod verifier;
+
+#[cfg(test)]
+mod tests;
+
 use ark_ff::Zero;
 use ark_poly::multivariate;
 use ark_std::rand::Rng;
 use ark_test_curves::bls12_381::Fr;
-use crate::prover::Prover;
-use crate::verifier::{Verifier, VerifierRoundResult};
 
-mod boolean_hypercube;
-mod multi_to_uni;
-mod prover;
-mod verifier;
-#[cfg(test)]
-mod tests;
-fn main() {
-    println!("Hello, world!");
-}
-
+use prover::Prover;
+use verifier::{Verifier, VerifierRoundResult};
 
 /// Function to execute the protocol interaction
 pub fn run_sumcheck_protocol<R: Rng>(

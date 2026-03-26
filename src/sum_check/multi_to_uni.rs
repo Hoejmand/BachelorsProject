@@ -1,4 +1,4 @@
-use crate::boolean_hypercube::BooleanHypercube;
+use crate::sum_check::boolean_hypercube::BooleanHypercube;
 use ark_ff::{Field, Zero};
 use ark_poly::multivariate::Term;
 use ark_poly::{univariate, DenseMVPolynomial};

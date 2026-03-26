@@ -6,8 +6,7 @@ use ark_poly::{
 use ark_std::rand::Rng;
 use ark_test_curves::bls12_381::Fr;
 use ark_std::test_rng;
-use crate::run_sumcheck_protocol;
-
+use crate::sum_check::run_sumcheck_protocol;
 
 fn random_polynomium<R: Rng, F: Field>(l: usize, d: usize, rng: &mut R) -> multivariate::SparsePolynomial<F, SparseTerm> {
     let mut random_terms = Vec::new();

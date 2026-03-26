@@ -1,5 +1,5 @@
 [package]
-name = "Rust_Implementation"
+name = "rust_implementation"
 version = "0.1.0"
 edition = "2024"
 
@@ -12,9 +12,6 @@ ark-poly = "0.5.0"
 
 # Vectors
 bitvec = "1.0.1"
-
-
-
 
 # For benchmarking
 criterion = "0.8.2"
