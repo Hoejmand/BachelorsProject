@@ -1,4 +1,8 @@
+use std::arch::aarch64::int32x2_t;
+use std::cmp::PartialEq;
 use ark_ff::{Field};
+use ark_poly::DenseMultilinearExtension;
+use ark_std::iterable::Iterable;
 use rand::Rng;
 use rand::seq::SliceRandom;
 
@@ -112,4 +116,50 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     evaluated_circuit.reverse();
 
     return evaluated_circuit
+}
+
+impl PartialEq for Gatetype {
+    fn eq(&self, other: &Self) -> bool {
+        self == other
+    }
+}
+
+pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+    let gate = &circuit[layer][gate_index];
+
+    if (gate.typ == Gatetype::Add && gate.left_in == b && gate.right_in == c) {
+        return F::one();
+    } else {
+        return F::zero();
+    }
+}
+
+pub fn add_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
+    let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
+    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
+
+    for i in 0..circuit[layer].len() { // Iterates every gate in the layer
+        for j in 0..n { // Iterates every combination for the gate
+            for k in 0..n {
+                // Evaluate all combinations for the gate with add_i helper
+                let evaluation: F = add_i(&circuit, layer, i, j, k);
+                evaluations.push(evaluation);
+            }
+        }
+    }
+    todo!()
+}
+
+pub fn mult_i<F:Field>(circuit: Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+    let gate = &circuit[layer][gate_index];
+
+    if (gate.typ == Gatetype::Mult && gate.left_in == b && gate.right_in == c) {
+        return F::one();
+    } else {
+        return F::zero();
+    }
+}
+
+pub fn mult_i_MLE<F:Field>(circuit: Circuit, layer: usize) -> DenseMultilinearExtension<F> {
+    todo!()
 }

@@ -6,7 +6,7 @@ pub mod verifier;
 #[cfg(test)]
 mod tests;
 
-use ark_ff::Zero;
+use ark_ff::{Field, Zero};
 use ark_poly::multivariate;
 use ark_std::rand::Rng;
 use ark_test_curves::bls12_381::Fr;
@@ -15,8 +15,8 @@ use prover::Prover;
 use verifier::{Verifier, VerifierRoundResult};
 
 /// Function to execute the protocol interaction
-pub fn run_sumcheck_protocol<R: Rng>(
-    g: multivariate::SparsePolynomial<Fr, multivariate::SparseTerm>,
+pub fn run_sumcheck_protocol<F:Field, R: Rng>(
+    g: multivariate::SparsePolynomial<F, multivariate::SparseTerm>,
     num_vars: usize,
     rng: &mut R
 ) {
@@ -26,7 +26,37 @@ pub fn run_sumcheck_protocol<R: Rng>(
     let mut verifier = Verifier::new(num_vars, c_1, g);
 
     // Protocol Execution
-    let mut r_prev = Fr::zero();
+    let mut r_prev = F::zero();
+
+    for j in 0..num_vars {
+        // Prover generates the univariate polynomial for round j
+        let g_j = prover.round(r_prev, j);
+
+        // Verifier processes g_j and replies with a random challenge
+        let verifier_res = verifier.round(g_j, j, rng).expect("Verifier rejected the proof during round");
+
+        // Either finished an iteration or finished the whole check
+        match verifier_res {
+            VerifierRoundResult::JthRound(r_j) => {
+                r_prev = r_j; // Pass challenge to Prover for next round
+            }
+            VerifierRoundResult::FinalRound(is_valid) => {
+                assert!(is_valid, "Final check failed: Prover's claim is invalid!");
+            }
+        }
+    }
+}
+
+
+pub fn run_sumcheck_protocol_gkr<F:Field, R: Rng>(
+    num_vars: usize,
+    mut prover: Prover<F>,
+    mut verifier: Verifier<F>,
+    rng: &mut R
+) {
+    
+    // Protocol Execution
+    let mut r_prev = F::zero();
 
     for j in 0..num_vars {
         // Prover generates the univariate polynomial for round j
