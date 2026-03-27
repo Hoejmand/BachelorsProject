@@ -24,21 +24,23 @@ impl<F: Field + Debug> Prover<F> {
     pub fn prove_layer(&mut self, i: usize, r_i: Vec<F>) {
         // Get MLE of W_{i+1} from self.evaluated_circuit
         let next_layer_vals = if (i < self.evaluated_circuit.len()) {
-            &self.evaluated_circuit[i + 1];
-        } else { 
-            &self.input;
+            &self.evaluated_circuit[i + 1]
+        } else {
+            &self.input
         };
         let k = (next_layer_vals.len() as f64).log2().ceil() as usize;
         let w_i_plus_1 = DenseMultilinearExtension::from_evaluations_vec(k, next_layer_vals.clone());
 
-        // Construct the virtual polynomial f_{r_i}(b, c) using r_i, W_{i+1}, add_i, mult_i
+        // Construct the LayerPoly f_{r_i}(b, c) using r_i, W_{i+1}, add_i, mult_i
+        // First, Build add_i and mult_i MLEs
         let add_i  = add_i_MLE(&self.circuit, i, self.input.len());
         let mult_i = mult_i_MLE(&self.circuit, i, self.input.len());
 
-        // Initialize SumCheckProver with this virtual polynomial
+        // Build LayerPoly
         let poly = LayerPoly { r_i: &r_i, add_i: &add_i, mult_i: &mult_i, w_i_plus_1: &w_i_plus_1, k_i_plus_1: k };
 
-        // Run the sum_check rounds and return the proof and the claims (v_b, v_c)
+        // Run sumcheck — collect the round polynomials and the fixed point
+        // b_star = fixed[0..k], c_star = fixed[k..2k
         todo!("wire into our sumcheck prover")
     }
 }
