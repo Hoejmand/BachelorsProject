@@ -5,7 +5,7 @@ mod tests {
     use super::*;
     use ark_bls12_381::Fr;
     use ark_ff::Field;
-    use ark_poly::Polynomial;
+    use ark_poly::{MultilinearExtension, Polynomial};
     use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, Gate, Gatetype, Layer};
     use crate::gkr::variate_polynomial::{compute_MLE};
     fn fr(n: u64) -> Fr {
@@ -113,12 +113,15 @@ mod tests {
             Gate::new(Gatetype::Mult, 0, 1),
         ];
 
-        let circuit: Circuit = vec![middle_layer,output_layer];
+        let circuit: Circuit = vec![output_layer, middle_layer];
 
         let mle = add_i_MLE::<Fr>(&circuit, 1,4); // use middle layer
+        println!("num_vars = {}", mle.num_vars); // <-- tell us what it actually is
 
-        let input: Vec<Fr> = vec![fr(0), fr(0)]; // length = #inputs to layer
+
+        let input: Vec<Fr> = vec![fr(10),fr(1),fr(9),fr(1),fr(1),]; // length = # inputs to layer
         let res = mle.evaluate(&input);
+        //mle.fix_variables(&[fr(0)]);
         println!("res = {:?}", res);
     }
 }

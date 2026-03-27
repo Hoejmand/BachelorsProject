@@ -1,6 +1,6 @@
 use ark_ff::Field;
 use ark_std::fmt::Debug;
-use ark_poly::{DenseMultilinearExtension, Polynomial};
+use ark_poly::{DenseMVPolynomial, DenseMultilinearExtension, Polynomial};
 use ark_std::iterable::Iterable;
 use crate::gkr::circuit::{add_i_MLE, evaluate_circuit, mult_i_MLE, Circuit, EvaluatedCircuit};
 use crate::sum_check::SumCheckPoly;
@@ -43,6 +43,10 @@ impl<F: Field + Debug> Prover<F> {
         // b_star = fixed[0..k], c_star = fixed[k..2k
         todo!("wire into our sumcheck prover")
     }
+
+    /*pub fn build_polynomial_q<F> (b: usize, c: usize, w_something: usize) -> DenseMVPolynomial<F> {
+
+    }*/
 }
 
 pub struct LayerPoly<'a, F: Field + Debug> {

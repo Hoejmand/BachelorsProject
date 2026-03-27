@@ -1,4 +1,3 @@
-use std::ptr::null;
 use ark_ff::Field;
 use ark_poly::{multivariate, univariate, DenseMultilinearExtension, Polynomial};
 use ark_std::iterable::Iterable;
@@ -18,7 +17,7 @@ enum VerifierState<F: Field> {
     Empty,
     RunningSumCheck {
         /// b and c.
-        bc: Vec<F>,
+        b_c: Vec<F>,
         verifier: SumCheckVerifier<F>,
         add_i: DenseMultilinearExtension<F>,
         mult_i: DenseMultilinearExtension<F>,
@@ -89,7 +88,8 @@ impl<F: Field + Iterable> Verifier<F> {
         // Step 3.4 in protocol
         // The line l(t) can be represented as the following:
         // l(t) = b_star + t · (c_star - b_star)
-        // => l(0) = b_star,   l(1) = c_star
+        //       => l(0) = b_star,   l(1) = c_star
+        // Source: https://blog.chainsafe.io/understanding-gkr/
         let r_i_plus_1: Vec<F> = b_star.iter().zip(c_star.iter())
             .map(|(b, c)| *b + r_star * (*c - *b))  // l(r*) component-wise
             .collect();

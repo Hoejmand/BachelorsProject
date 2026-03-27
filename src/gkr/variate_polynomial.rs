@@ -32,8 +32,6 @@ pub fn compute_MLE<F:Field, Func> (f: Func, num_vars: usize) -> DenseMultilinear
     // The ark-library makes the MLE with the parameters given
     // However, the MLE returned from this call stores 2^n evaluations in a vector (n = number of variables)
     // It then computes evaluations on other than boolean inputs "on the fly"
-    println!("Evaluations: {:?}", evaluations);
-    println!("num_vars: {:?}", num_vars);
     DenseMultilinearExtension::from_evaluations_vec(num_vars, evaluations)
 }
 
