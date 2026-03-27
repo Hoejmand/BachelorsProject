@@ -7,7 +7,7 @@ use rand::Rng;
 use rand::seq::SliceRandom;
 use crate::gkr::variate_polynomial::compute_MLE;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Gatetype {Add, Mult}
 pub struct Gate {typ: Gatetype, left_in: usize, right_in: usize}
 pub type Layer = Vec<Gate>;
@@ -78,8 +78,6 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
     }
     return circuit
 }
-
-
 pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> EvaluatedCircuit<F> {
     let mut evaluated_circuit: EvaluatedCircuit<F> = Vec::with_capacity(circuit.len());
 
@@ -119,12 +117,6 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     return evaluated_circuit
 }
 
-impl PartialEq for Gatetype {
-    fn eq(&self, other: &Self) -> bool {
-        self == other
-    }
-}
-
 pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
     let gate = &circuit[layer][gate_index];
 
@@ -154,12 +146,13 @@ pub fn convert_to_boolean_mapping<F: Field>(
     }
 }
 
-pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize) -> DenseMultilinearExtension<F> {
-    //let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
+pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
+    // Number of inputs to the current layer (outputs of layer below)
+    // If we are on the last layer, we use the length of the input
     let n = if layer + 1 < circuit.len() {
         circuit[layer + 1].len()
     } else {
-        0
+       input_length
     };
     let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer
@@ -186,7 +179,7 @@ pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: us
     }
 }
 
-pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize) -> DenseMultilinearExtension<F> {
+pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
     let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
     let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer

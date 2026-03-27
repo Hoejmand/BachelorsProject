@@ -39,8 +39,8 @@ impl<F: Field + Iterable> Verifier<F> {
 
         //let mut sumcheck_verifier = SumCheckVerifier::new(self.m.len(), self.m.last(), ???);
 
-        let add_i: DenseMultilinearExtension<F> = add_i_MLE(&vec![], 0);
-        let mult_i: DenseMultilinearExtension<F> = mult_i_MLE(&vec![], 0);
+        let add_i: DenseMultilinearExtension<F> = add_i_MLE(&vec![], 0, prover.input.len());
+        //let mult_i: DenseMultilinearExtension<F> = mult_i_MLE(&vec![], 0, prover.input.len());
 
 
         //self.state = VerifierState::RunningSumCheck { // bc: Vec::new(),
@@ -66,10 +66,19 @@ impl<F: Field + Iterable> Verifier<F> {
     }
 
     /// The Line Trick
-    /// v_b = Claimed W_{i+1}(b*)
-    /// v_c = Claimed W_{i+1}(c*)
-    pub fn line_trick<R:Rng>(&mut self, q: univariate::SparsePolynomial<F>, b_star: F, c_star: F, v_b: F, v_c: F, rng: &mut R) -> Result<(), ()> {
-        if q.evaluate(&F::zero()) != v_b || q.evaluate(&F::one()) != v_c {
+    /// w_b = Claimed W_{i+1}(b*)
+    /// w_c = Claimed W_{i+1}(c*)
+    pub fn line_trick<R: Rng>(
+        &mut self,
+        q: univariate::SparsePolynomial<F>,
+        b_star: Vec<F>,
+        c_star: Vec<F>,
+        w_b: F,
+        w_c: F,
+        rng: &mut R,
+    ) -> Result<(), ()>
+    {
+        if q.evaluate(&F::zero()) != w_b || q.evaluate(&F::one()) != w_c {
             return Err(());
         }
         let r_star = F::rand(rng);
@@ -78,12 +87,14 @@ impl<F: Field + Iterable> Verifier<F> {
 
         // Update the random point for the next layer: r_{i+1} = l(r*)
         // Step 3.4 in protocol
-        let r_i_plus_1 = b_star.iter().zip(c_star.iter())
-            .map(|(b, c)| b_star + r_star * (c_star - b_star))
+        // The line l(t) can be represented as the following:
+        // l(t) = b_star + t · (c_star - b_star)
+        // => l(0) = b_star,   l(1) = c_star
+        let r_i_plus_1: Vec<F> = b_star.iter().zip(c_star.iter())
+            .map(|(b, c)| *b + r_star * (*c - *b))  // l(r*) component-wise
             .collect();
         self.r.push(r_i_plus_1);
 
-        // TODO
         Ok(())
     }
 
