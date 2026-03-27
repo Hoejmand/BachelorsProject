@@ -1,4 +1,3 @@
-//use std::arch::aarch64::int32x2_t;
 use std::cmp::PartialEq;
 use ark_ff::{Field};
 use ark_poly::DenseMultilinearExtension;
@@ -117,16 +116,6 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     return evaluated_circuit
 }
 
-pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
-    let gate = &circuit[layer][gate_index];
-
-    if (gate.typ == Gatetype::Add && gate.left_in == b && gate.right_in == c) {
-        return F::one();
-    } else {
-        return F::zero();
-    }
-}
-
 // Takes a vector as input, and changes it to a boolean mapping of its indexes, mapping to its values.
 pub fn convert_to_boolean_mapping<F: Field>(
     evaluations: Vec<F>,
@@ -146,16 +135,28 @@ pub fn convert_to_boolean_mapping<F: Field>(
     }
 }
 
-// 1. Checks what n should be. If we are not in the last layer, we take the length of the layer below.
-//    Else we are at the last layer, and we make n equal to the input length instead.
-// 2. We create some vector with a capacity equal to 2^n * length of circuit layer. Stores the evaluations.
-//    This represents all possible input pairs, multiplied with the number of gates.
-// 3. The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
-//    possible combinations of inputs to the different gates. The evaluation of the gate is then stored in evaluations.
-// 4. The number of variables needed to represent all combinations
+
+// Add and mult functionality
+pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+    let gate = &circuit[layer][gate_index];
+
+    if (gate.typ == Gatetype::Add && gate.left_in == b && gate.right_in == c) {
+        return F::one();
+    } else {
+        return F::zero();
+    }
+}
 pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
-    // Number of inputs to the current layer (outputs of layer below)
-    // If we are on the last layer, we use the length of the input
+    // 1. Checks what n should be. If we are not in the last layer, we take the length of the layer below.
+    //    Else we are at the last layer, and we make n equal to the input length instead.
+    // 2. We create some vector with a capacity equal to 2^n * length of circuit layer. Stores the evaluations.
+    //    This represents all possible input pairs, multiplied with the number of gates.
+    // 3. The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
+    //    possible combinations of inputs to the different gates. The evaluation of the gate is then stored in evaluations.
+    // 4. The number of variables needed to represent all combinations is computed in num_vars.
+    //    We then convert the indices of the evaluation vector to some boolean mapping to its values.
+    //    If evaluations[3] -> 1, we get the mapping (0,1,1) -> 1, if num_vars == 3
+    // *********************************************************************************************
     let n = if layer + 1 < circuit.len() {
         circuit[layer + 1].len()
     } else {
@@ -171,10 +172,9 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
         }
     }
     let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
-    let x = convert_to_boolean_mapping(evaluations);
-    compute_MLE(x,num_vars)
+    let func = convert_to_boolean_mapping(evaluations);
+    compute_MLE(func,num_vars)
 }
-
 pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
     let gate = &circuit[layer][gate_index];
 
@@ -184,20 +184,23 @@ pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: us
         return F::zero();
     }
 }
-
 pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
-    let n = circuit[layer+1].len(); // Number of inputs to the current layer (outputs of layer below)
-    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
-    for i in 0..circuit[layer].len() { // Iterates every gate in the layer
-        for j in 0..n { // Iterates every combination for the gate
+    // See add_i_MLE for documentation
+    let n = if layer + 1 < circuit.len() {
+        circuit[layer + 1].len()
+    } else {
+        input_length
+    };
+    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len());
+    for i in 0..circuit[layer].len() {
+        for j in 0..n {
             for k in 0..n {
-                // Evaluate all combinations for the gate with add_i helper
                 let evaluation: F = mult_i(&circuit, layer, i, j, k);
                 evaluations.push(evaluation);
             }
         }
     }
     let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
-    let x = convert_to_boolean_mapping(evaluations);
-    compute_MLE(x,num_vars)
+    let func = convert_to_boolean_mapping(evaluations);
+    compute_MLE(func,num_vars)
 }

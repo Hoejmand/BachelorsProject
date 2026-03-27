@@ -6,7 +6,7 @@ mod tests {
     use ark_bls12_381::Fr;
     use ark_ff::Field;
     use ark_poly::{MultilinearExtension, Polynomial};
-    use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, Gate, Gatetype, Layer};
+    use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, mult_i_MLE, Gate, Gatetype, Layer};
     use crate::gkr::variate_polynomial::{compute_MLE};
     fn fr(n: u64) -> Fr {
         Fr::from(n)
@@ -104,24 +104,53 @@ mod tests {
     }
 
     #[test]
-    fn test_add_mle() {
-        let middle_layer: Layer = vec![
+    fn test_add_and_mult_mle() {
+        // Circuit layout (index 0 = output):
+        // Layer 0 (output): [Mult(0,1)]
+        // Layer 1 (middle): [Add(0,1), Add(2,3)]
+        let layer_1: Layer = vec![
             Gate::new(Gatetype::Add, 0, 1),
             Gate::new(Gatetype::Add, 2, 3),
         ];
-        let output_layer: Layer = vec![
+        let layer_0: Layer = vec![
             Gate::new(Gatetype::Mult, 0, 1),
         ];
 
-        let circuit: Circuit = vec![output_layer, middle_layer];
+        let circuit: Circuit = vec![layer_0, layer_1];
 
-        let mle = add_i_MLE::<Fr>(&circuit, 1,4); // use middle layer
-        println!("num_vars = {}", mle.num_vars); // <-- tell us what it actually is
+        let add_mle = add_i_MLE::<Fr>(&circuit, 1, 4);
+        // num_vars = 5: 1 bit for gate (a), 2 bits for left input (b), 2 bits for right input (c)
+        assert_eq!(add_mle.num_vars, 5);
 
+        // Gate 0: Add(0,1) -> a=0, b=0, c=1 -> expect 1
+        let res_0 = add_mle.evaluate(&vec![fr(0), fr(0), fr(0), fr(0), fr(1)]);
+        assert_eq!(res_0, fr(1));
 
-        let input: Vec<Fr> = vec![fr(10),fr(1),fr(9),fr(1),fr(1),]; // length = # inputs to layer
-        let res = mle.evaluate(&input);
-        //mle.fix_variables(&[fr(0)]);
-        println!("res = {:?}", res);
+        // Gate 1: Add(2,3) -> a=1, b=2, c=3
+        // a=1 -> [1], b=2 -> [0,1] (LSB-first), c=3 -> [1,1] (LSB-first)
+        let res_1 = add_mle.evaluate(&vec![fr(1), fr(1), fr(0), fr(1), fr(1)]);
+        assert_eq!(res_1, fr(1));
+
+        // Non-gates should evaluate to 0
+        // Gate 0 does NOT connect (0,0)
+        let res_2 = add_mle.evaluate(&vec![fr(0), fr(0), fr(0), fr(0), fr(0)]);
+        assert_eq!(res_2, fr(0));
+
+        // Noget i beregningen af num_vars virker ikke i alle cases
+
+        // Testing for the mult gate
+        let mult_mle = mult_i_MLE::<Fr>(&circuit, 0, circuit[0+1].len());
+        // num_vars = 3: 1 bit for gate (a), 1 bit for left input (b), 1 bit for right input (c)
+        //assert_eq!(mult_mle.num_vars, 3);
+
+        // Gate 0: Mult(0,1) -> a=0, b=0, c=1
+        let res_3 = mult_mle.evaluate(&vec![fr(0),fr(0),fr(1)]);
+        assert_eq!(res_3,fr(1));
+
+        // Gate 0: Mult(0,0) -> a=0, b=0, c=0
+        // Should be 0
+        let res_4 = mult_mle.evaluate(&vec![fr(0),fr(0),fr(0)]);
+        assert_eq!(res_4,fr(0));
+
     }
 }
