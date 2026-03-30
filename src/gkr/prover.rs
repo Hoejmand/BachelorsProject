@@ -53,7 +53,6 @@ impl<F: Field + Debug> Prover<F> {
     ///
     /// Used for: building the layer polynomial for layer [`i`] and wrapping it in a
     /// [`LayerSumcheckProver`], so the sumcheck protocol can be run on that layer
-
     pub fn prove_layer(&self, i: usize, r_i: Vec<F>) -> LayerSumcheckProver<F> {
         let next_layer_vals = if i + 1 < self.evaluated_circuit.len() {
             &self.evaluated_circuit[i + 1]

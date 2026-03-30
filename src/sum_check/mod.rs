@@ -79,11 +79,7 @@ pub fn run_sumcheck_protocol<F: Field, R: Rng>(
     num_vars: usize,
     rng: &mut R,
 ) {
-    assert_eq!(
-        DenseMVPolynomial::num_vars(&g),
-        num_vars,
-        "num_vars does not match the polynomial"
-    );
+    assert_eq!(DenseMVPolynomial::num_vars(&g), num_vars, "num_vars does not match the polynomial");
 
     let prover_poly = g.clone();
     let prover = Prover::new(prover_poly);

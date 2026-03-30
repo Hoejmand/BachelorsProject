@@ -12,10 +12,10 @@ use crate::sum_check::verifier::{FinalRound, Verifier as SumCheckVerifier, Verif
 /// Contains the `circuit`, the size of the input `input_len`,
 /// a vector of each rounds claim `m` and a vec of the challenges `r`
 pub struct Verifier<F: Field> {
-    circuit: Circuit,
-    input_len: usize,
-    m: Vec<F>,
-    r: Vec<Vec<F>>,
+    pub circuit: Circuit,
+    pub input_len: usize,
+    pub m: Vec<F>,
+    pub r: Vec<Vec<F>>,
 }
 
 /// A struct containing information neccesary for verifying the layer
@@ -98,9 +98,11 @@ impl<F: Field + Debug> Verifier<F> {
         w_c: F,
         rng: &mut R,
     ) -> Result<(), ()> {
-        if q.evaluate(&F::zero()) != w_b || q.evaluate(&F::one()) != w_c {
-            return Err(());
-        }
+        if q.evaluate(&F::zero()) != w_b || q.evaluate(&F::one()) != w_c { return Err(()); }
+
+        // Degree check. Total_degree*
+        let degree_bound = b_star.len();
+        if q.degree() > degree_bound { return Err(()); }
 
         let r_star = F::rand(rng);
         self.m.push(q.evaluate(&r_star));
