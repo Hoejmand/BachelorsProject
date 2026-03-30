@@ -27,7 +27,6 @@ pub fn run_gkr_protocol<F: Field, R: Rng> (circuit: Circuit, input: Vec<F>, rng:
     let mut r_i = Vec::new();
 
 
-
     // For loop from i in [0, 1, ..., d-1]
     // In each round define the 2k_i+1 variante polynomial
     // and sumcheck the claim sum is equal to m_i
@@ -48,6 +47,7 @@ pub fn run_gkr_protocol<F: Field, R: Rng> (circuit: Circuit, input: Vec<F>, rng:
     // W_d is simply the MLE of the input
 
     let input_mle = compute_MLE(input);
-    todo!("check input_mle.evaluate(&r_i) == m_i")
+    assert_eq!(input_mle.evaluate(&r_i), m_i, "Final check didn't succeed");
+    todo!()
 
 }
