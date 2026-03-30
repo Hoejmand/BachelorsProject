@@ -1,6 +1,5 @@
 use ark_ff::Field;
-use ark_poly::{multivariate, univariate, DenseMVPolynomial, Polynomial};
-use crate::sum_check::multi_to_uni::multi_to_univariate_with_fixed_vars;
+use ark_poly::univariate;
 use crate::sum_check::boolean_hypercube::BooleanHypercube;
 use crate::sum_check::SumCheckPoly;
 
@@ -40,4 +39,3 @@ impl<F: Field, P:SumCheckPoly<F>> Prover<F, P> {
         self.g.to_univariate_in_round_j(j, &self.r)
     }
 }
-

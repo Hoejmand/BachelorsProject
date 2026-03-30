@@ -35,7 +35,7 @@ impl Gate {
 }
 
 
-/// Creates a random circuit with each `Layer` having at most `Width` gates.
+/// Creates a RANDOM circuit with each [`Layer`] having at most [`Width`] gates.
 /// Each layer has to be fully connected to the one above, meaning each output,
 /// has to become input to the layer below.
 /// Output-Layer is at index 0
@@ -116,7 +116,7 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     return evaluated_circuit
 }
 
-// Takes a vector as input, and changes it to a boolean mapping of its indexes, mapping to its values.
+/// Takes a vector as input, and changes it to a boolean mapping of its indexes, mapping to its values.
 pub fn convert_to_boolean_mapping<F: Field>(
     evaluations: Vec<F>,
 ) -> impl Fn(&[u64]) -> F {
@@ -124,13 +124,13 @@ pub fn convert_to_boolean_mapping<F: Field>(
     // This closure will be returned
     move |bits: &[u64]| {
 
-        // Step 1: Convert the binary vector to a decimal index
+        // Convert the binary vector to a decimal index
         let mut index = 0;
         for i in 0..bits.len() {
             index = index * 2 + bits[i] as usize;
         }
 
-        // Step 2: Return the value at that index
+        // Return the value at that index
         evaluations[index]
     }
 }
