@@ -7,9 +7,9 @@ use ark_poly::MultilinearExtension;
 use ark_ff::Field;
 
 
-// Takes a boolean function as input (that is the binary mapping from gates to values)
-// Converts this into its respective MLE
-// Note: Do NOT exceed 20 variables
+/// Takes a boolean function as input (that is the binary mapping from gates to values)
+/// Converts this into its respective MLE
+/// Note: Do NOT exceed 20 variables
 pub fn compute_MLE<F:Field, Func> (f: Func, num_vars: usize) -> DenseMultilinearExtension<F>
     where Func: Fn(&[u64]) -> F {
 

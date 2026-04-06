@@ -8,6 +8,7 @@ use crate::gkr::variate_polynomial::compute_MLE;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Gatetype {Add, Mult}
+#[derive(Clone, Copy)]
 pub struct Gate {typ: Gatetype, left_in: usize, right_in: usize}
 pub type Layer = Vec<Gate>;
 pub(crate) type Circuit = Vec<Layer>; // Vec[Vec[Gate]]
@@ -22,20 +23,19 @@ pub(crate) type EvaluatedCircuit<F: Field> = Vec<Vec<F>>;
 
 impl Gate {
     /// Construtor for `Gate`
-    /// having left_in (or right_in) = -1 means:
-    /// no input
+    /// 
+    /// having left_in (or right_in) = -1 means: no input
     pub fn new(typ: Gatetype, left_in: usize, right_in: usize) -> Gate {
         Self{typ, left_in, right_in}
     }
-
     pub fn get_typ(&self) -> Gatetype { self.typ }
     pub fn get_left_in(&self) -> usize { self.left_in }
     pub fn get_right_in(&self) -> usize { self.right_in }
-
 }
 
 
 /// Creates a RANDOM circuit with each [`Layer`] having at most [`Width`] gates.
+/// 
 /// Each layer has to be fully connected to the one above, meaning each output,
 /// has to become input to the layer below.
 /// Output-Layer is at index 0
@@ -147,15 +147,19 @@ pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usi
     }
 }
 pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
-    // 1. Checks what n should be. If we are not in the last layer, we take the length of the layer below.
+    // Checks what n should be. If we are not in the last layer, we take the length of the layer below.
     //    Else we are at the last layer, and we make n equal to the input length instead.
-    // 2. We create some vector with a capacity equal to 2^n * length of circuit layer. Stores the evaluations.
+    
+    // We create some vector with a capacity equal to 2^n * length of circuit layer. Stores the evaluations.
     //    This represents all possible input pairs, multiplied with the number of gates.
-    // 3. The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
+    
+    // The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
     //    possible combinations of inputs to the different gates. The evaluation of the gate is then stored in evaluations.
-    // 4. The number of variables needed to represent all combinations is computed in num_vars.
+    
+    // The number of variables needed to represent all combinations is computed in num_vars.
     //    We then convert the indices of the evaluation vector to some boolean mapping to its values.
     //    If evaluations[3] -> 1, we get the mapping (0,1,1) -> 1, if num_vars == 3
+    
     // *********************************************************************************************
     let n = if layer + 1 < circuit.len() {
         circuit[layer + 1].len()

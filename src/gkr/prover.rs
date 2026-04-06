@@ -152,7 +152,7 @@ impl<F: Field + Debug> SumCheckPoly<F> for LayerPoly<F> {
     /// Similar to the multi_to_uni function.
     ///
     /// Difference is that in GKR we know the round polynomial can have degree 2,
-    /// so evaluating only at 0 and 1 is not enough. Instead we evaluate at
+    /// so evaluating only at 0 and 1 is not enough. Instead, we evaluate at
     /// `t = 0, 1, 2`, sum over all remaining boolean assignments, and then
     /// interpolate (using the helper [`interpolate_deg2`]) the unique degree-2
     /// polynomial from those three values.

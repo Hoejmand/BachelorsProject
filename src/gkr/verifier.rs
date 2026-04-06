@@ -135,8 +135,8 @@ impl<F: Field + Debug> Verifier<F> {
 ///
 /// Used for: checking what the layer-polynomial should equal after sumcheck ends.
 ///
-/// Here `r_i`, `b_star`, and `c_star` are combined into one point, and we
-/// compute `add_i(r_i, b_star, c_star) * (w_b + w_c) + mult_i(r_i, b_star, c_star) * w_b * w_c`
+/// Here `r_i`, `b_star`, and `c_star` are combined into one point, and we compute
+/// `add_i(r_i, b_star, c_star) * (w_b + w_c) + mult_i(r_i, b_star, c_star) * w_b * w_c`
 ///
 /// `w_b` and `w_c` are the claimed values of `W_{i+1}` at `b_star` and `c_star`.
 fn evaluate_layer_claim<F: Field>(
