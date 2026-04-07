@@ -1,4 +1,5 @@
 use ark_ff::Field;
+use ark_poly::Polynomial;
 use rand::Rng;
 use crate::gkr::circuit::{convert_to_boolean_mapping, evaluate_circuit, Circuit};
 use crate::gkr::prover::{LayerSumcheckProver, Prover};
@@ -39,15 +40,15 @@ pub fn run_gkr_protocol<F: Field, R: Rng> (circuit: Circuit, input: Vec<F>, rng:
 
         let layer_check: LayerVerification<F> = gkr_verifier.verify_layer(i, m_i, &r_i, &mut layer_prover, rng)?;
         let q_i = layer_check.something();
-        gkr_verifier.line_trick(q_i, layer_check.b_star, layer_check.c_star, layer_check.w_b, layer_check.w_c, rng);
+        let _ = gkr_verifier.line_trick(q_i, layer_check.b_star, layer_check.c_star, layer_check.w_b, layer_check.w_c, rng);
 
-        m_i = q_i.evaluate(r_star);
+        m_i = q_i.evaluate(layer_check.final_round.random_point);
         r_i = gkr_verifier.r[i].clone();
     }
 
     // Verifier checks directly m_d = W_d(r_d)
     // W_d is simply the MLE of the input
-    let input_mle = compute_MLE(convert_to_boolean_mapping, input);
+    let input_mle = compute_MLE(convert_to_boolean_mapping(input.clone()), input.len());
 
     if input_mle.evaluate(&r_i) != m_i {
         return Err("final input check failed".into());
