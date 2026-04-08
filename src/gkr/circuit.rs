@@ -150,14 +150,14 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
     // Checks what n should be. If we are not in the last layer, we take the length of the layer below.
     //    Else we are at the last layer, and we make n equal to the input length instead.
     
-    // We create some vector with a capacity equal to 2^n * length of circuit layer. Stores the evaluations.
-    //    This represents all possible input pairs, multiplied with the number of gates.
+    // We create some vector with a capacity equal to n^2 * length of circuit layer. Stores the evaluations.
+    //    This represents all possible input pairs per gate, multiplied with the number of gates.
     
     // The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
     //    possible combinations of inputs to the different gates. The evaluation of the gate is then stored in evaluations.
     
     // The number of variables needed to represent all combinations is computed in num_vars.
-    //    We then convert the indices of the evaluation vector to some boolean mapping to its values.
+    //    We then convert the indices of the evaluation vector for some boolean mapping to its values.
     //    If evaluations[3] -> 1, we get the mapping (0,1,1) -> 1, if num_vars == 3
     
     // *********************************************************************************************
@@ -166,7 +166,8 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
     } else {
        input_length
     };
-    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
+
+    let mut evaluations: Vec<F> = Vec::with_capacity((n * n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
     for i in 0..circuit[layer].len() { // Iterates every gate in the layer
         for j in 0..n { // Iterates and evaluates every combination for the gate
             for k in 0..n {
@@ -175,7 +176,17 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
             }
         }
     }
-    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
+
+    let a_bits = circuit[layer].len().next_power_of_two().ilog2() as usize;
+    let b_bits = n.next_power_of_two().ilog2() as usize;
+    let c_bits = n.next_power_of_two().ilog2() as usize;
+
+    let num_vars = a_bits + b_bits + c_bits;
+
+    // Since convert_to_boolean_mapping requires some power of 2, we pad the evaluations with 0's if it is not a power of 2
+    let num_combinations = 1 << num_vars; // 2^num_vars
+    evaluations.resize(num_combinations, F::from(0)); // pad with zeros
+
     let func = convert_to_boolean_mapping(evaluations);
     compute_MLE(func,num_vars)
 }
@@ -195,16 +206,29 @@ pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize)
     } else {
         input_length
     };
-    let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len());
+    //let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len());
+    let mut evaluations: Vec<F> = Vec::with_capacity((n * n) * circuit[layer].len());
     for i in 0..circuit[layer].len() {
         for j in 0..n {
             for k in 0..n {
                 let evaluation: F = mult_i(&circuit, layer, i, j, k);
                 evaluations.push(evaluation);
             }
+
+
+
         }
     }
-    let num_vars = evaluations.len().next_power_of_two().ilog2() as usize;
+
+    let a_bits = circuit[layer].len().next_power_of_two().ilog2() as usize;
+    let b_bits = n.next_power_of_two().ilog2() as usize;
+    let c_bits = n.next_power_of_two().ilog2() as usize;
+
+    let num_vars = a_bits + b_bits + c_bits;
+
+    let num_combinations = 1 << num_vars; // 2^num_vars
+    evaluations.resize(num_combinations, F::from(0)); // pad with zeros
+
     let func = convert_to_boolean_mapping(evaluations);
     compute_MLE(func,num_vars)
 }

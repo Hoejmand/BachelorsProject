@@ -13,7 +13,7 @@ pub mod variate_polynomial;
 
 #[cfg(test)]
 mod tests;
-
+/*
 pub fn run_gkr_protocol<F: Field, R: Rng> (circuit: Circuit, input: Vec<F>, rng: &mut R) -> Result<(), Box<dyn std::error::Error>>  {
     let mut gkr_prover: Prover<F> = Prover::new(circuit.clone(), input.clone());
     let mut gkr_verifier: Verifier<F> = Verifier::new(circuit.clone(), input.len());
@@ -58,3 +58,4 @@ pub fn run_gkr_protocol<F: Field, R: Rng> (circuit: Circuit, input: Vec<F>, rng:
 
 }
 
+*/

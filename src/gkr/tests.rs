@@ -4,10 +4,11 @@ use super::*;
 mod tests {
     use super::*;
     use ark_bls12_381::Fr;
-    use ark_ff::Field;
     use ark_poly::{MultilinearExtension, Polynomial};
     use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, mult_i_MLE, Gate, Gatetype, Layer};
     use crate::gkr::variate_polynomial::{compute_MLE};
+    use super::*;
+    use rand::thread_rng;
     fn fr(n: u64) -> Fr {
         Fr::from(n)
     }
@@ -141,15 +142,72 @@ mod tests {
         // Testing for the mult gate
         let mult_mle = mult_i_MLE::<Fr>(&circuit, 0, circuit[0+1].len());
         // num_vars = 3: 1 bit for gate (a), 1 bit for left input (b), 1 bit for right input (c)
-        //assert_eq!(mult_mle.num_vars, 3);
+        assert_eq!(mult_mle.num_vars, 2);
 
         // Gate 0: Mult(0,1) -> a=0, b=0, c=1
-        let res_3 = mult_mle.evaluate(&vec![fr(0),fr(0),fr(1)]);
+        let res_3 = mult_mle.evaluate(&vec![fr(0),fr(1)]);
         assert_eq!(res_3,fr(1));
 
         // Gate 0: Mult(0,0) -> a=0, b=0, c=0
         // Should be 0
-        let res_4 = mult_mle.evaluate(&vec![fr(0),fr(0),fr(0)]);
+        let res_4 = mult_mle.evaluate(&vec![fr(0),fr(0)]);
+        assert_eq!(res_4,fr(0));
+
+    }
+
+    #[test]
+    fn test_add_and_mult_mle_2() {
+        // Mixed add/mult layers
+        let layer_2: Layer = vec![
+            Gate::new(Gatetype::Add, 0, 1),
+            Gate::new(Gatetype::Mult, 0, 2),
+            Gate::new(Gatetype::Add, 0, 3),
+        ];
+        let layer_1: Layer = vec![
+            Gate::new(Gatetype::Add, 0, 1),
+            Gate::new(Gatetype::Mult, 1, 2),
+        ];
+        let layer_0: Layer = vec![
+            Gate::new(Gatetype::Mult, 0, 1),
+        ];
+
+        let circuit: Circuit = vec![layer_0, layer_1, layer_2];
+        let input = vec![
+            Fr::from(2),
+            Fr::from(4),
+            Fr::from(6),
+            Fr::from(8),
+        ];
+
+        let mult_mle_layer_2 = mult_i_MLE::<Fr>(&circuit, 2, input.len());
+        let add_mle_layer_2 = add_i_MLE::<Fr>(&circuit, 2, input.len());
+
+        // Layer 2 testing
+        // Positive tests:
+        assert_eq!(mult_mle_layer_2.num_vars, 6);
+        assert_eq!(add_mle_layer_2.num_vars, 6);
+
+        // Gate 0: Add(0,2) -> a=0, b=0, c=1
+        let res_0 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(0),fr(1)]);
+        assert_eq!(res_0,fr(1));
+
+        // Gate 1: Mult(0,2) -> a=1, b=0, c=2
+        let res_1 = mult_mle_layer_2.evaluate(&vec![fr(0),fr(1),fr(0),fr(0),fr(1),fr(0)]);
+        assert_eq!(res_0,fr(1));
+
+        // Gate 2: Add(0,2) -> a=2, b=0, c=3
+        let res_2 = add_mle_layer_2.evaluate(&vec![fr(1),fr(0),fr(0),fr(0),fr(1),fr(1)]);
+        assert_eq!(res_0,fr(1));
+
+        // Negative tests:
+        // Wrong inputs
+        // Gate 0: Add(2,1) -> a=0, b=2, c=1
+        let res_3 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(1),fr(1),fr(0),fr(1)]);
+        assert_eq!(res_3,fr(0));
+
+        // Gate 1: Mult(0,2) -> a=0, b=0, c=2
+        // Wrong gate index
+        let res_4 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(1),fr(0)]);
         assert_eq!(res_4,fr(0));
 
     }
