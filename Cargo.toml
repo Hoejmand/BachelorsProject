@@ -19,3 +19,8 @@ pretty_assertions = "1.4.1"
 ark-test-curves = { version = "0.5.0", features = ["bls12_381_scalar_field"] }
 rand = "0.8.5"
 ark-bls12-381 = "0.5.0"
+
+[[bench]]
+name = "sumcheck_benchmarking"
+harness = false
+path = "benches/sumcheck_benchmarking.rs"
