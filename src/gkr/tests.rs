@@ -6,6 +6,7 @@ mod tests {
     use ark_bls12_381::Fr;
     use ark_poly::{MultilinearExtension, Polynomial};
     use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, mult_i_MLE, Gate, Gatetype, Layer};
+    use crate::gkr::prover::Prover;
     use crate::gkr::variate_polynomial::{compute_MLE};
     use super::*;
     use rand::thread_rng;
@@ -124,12 +125,12 @@ mod tests {
         assert_eq!(add_mle.num_vars, 5);
 
         // Gate 0: Add(0,1) -> a=0, b=0, c=1 -> expect 1
-        let res_0 = add_mle.evaluate(&vec![fr(0), fr(0), fr(0), fr(0), fr(1)]);
+        let res_0 = add_mle.evaluate(&vec![fr(0), fr(0), fr(0), fr(1), fr(0)]);
         assert_eq!(res_0, fr(1));
 
         // Gate 1: Add(2,3) -> a=1, b=2, c=3
         // a=1 -> [1], b=2 -> [0,1] (LSB-first), c=3 -> [1,1] (LSB-first)
-        let res_1 = add_mle.evaluate(&vec![fr(1), fr(1), fr(0), fr(1), fr(1)]);
+        let res_1 = add_mle.evaluate(&vec![fr(1), fr(0), fr(1), fr(1), fr(1)]);
         assert_eq!(res_1, fr(1));
 
         // Non-gates should evaluate to 0
@@ -187,28 +188,53 @@ mod tests {
         assert_eq!(mult_mle_layer_2.num_vars, 6);
         assert_eq!(add_mle_layer_2.num_vars, 6);
 
-        // Gate 0: Add(0,2) -> a=0, b=0, c=1
-        let res_0 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(0),fr(1)]);
+        // Gate 0: Add(0,1) -> a=0, b=0, c=1
+        let res_0 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(1),fr(0)]);
         assert_eq!(res_0,fr(1));
 
         // Gate 1: Mult(0,2) -> a=1, b=0, c=2
-        let res_1 = mult_mle_layer_2.evaluate(&vec![fr(0),fr(1),fr(0),fr(0),fr(1),fr(0)]);
-        assert_eq!(res_0,fr(1));
+        let res_1 = mult_mle_layer_2.evaluate(&vec![fr(1),fr(0),fr(0),fr(0),fr(0),fr(1)]);
+        assert_eq!(res_1,fr(1));
 
-        // Gate 2: Add(0,2) -> a=2, b=0, c=3
-        let res_2 = add_mle_layer_2.evaluate(&vec![fr(1),fr(0),fr(0),fr(0),fr(1),fr(1)]);
-        assert_eq!(res_0,fr(1));
+        // Gate 2: Add(0,3) -> a=2, b=0, c=3
+        let res_2 = add_mle_layer_2.evaluate(&vec![fr(0),fr(1),fr(0),fr(0),fr(1),fr(1)]);
+        assert_eq!(res_2,fr(1));
 
         // Negative tests:
         // Wrong inputs
         // Gate 0: Add(2,1) -> a=0, b=2, c=1
-        let res_3 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(1),fr(1),fr(0),fr(1)]);
+        let res_3 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(1),fr(1),fr(0)]);
         assert_eq!(res_3,fr(0));
 
         // Gate 1: Mult(0,2) -> a=0, b=0, c=2
         // Wrong gate index
-        let res_4 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(1),fr(0)]);
+        let res_4 = add_mle_layer_2.evaluate(&vec![fr(0),fr(0),fr(0),fr(0),fr(0),fr(1)]);
         assert_eq!(res_4,fr(0));
 
+    }
+
+    #[test]
+    fn test_run_gkr_protocol_on_input_layer_with_three_bits() {
+        let circuit: Circuit = vec![vec![Gate::new(Gatetype::Add, 1, 6)]];
+        let input: Vec<Fr> = vec![
+            fr(3),
+            fr(5),
+            fr(8),
+            fr(13),
+            fr(21),
+            fr(34),
+            fr(55),
+            fr(89),
+        ];
+
+        let mut rng = thread_rng();
+        let prover = Prover::new(circuit.clone(), input.clone());
+        let layer_prover = prover.prove_layer(0, vec![]);
+        assert_eq!(prover.evaluated_circuit[0][0], fr(60));
+        assert_eq!(layer_prover.claimed_sum(), fr(60), "top-layer claim mismatch before verifier");
+
+        let result = run_gkr_protocol(circuit, input, &mut rng);
+
+        assert!(result.is_ok(), "{result:?}");
     }
 }

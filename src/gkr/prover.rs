@@ -100,6 +100,42 @@ impl<F: Field + Debug> LayerSumcheckProver<F> {
         self.sumcheck_prover.round(r_prev, j)
     }
 
+    /// Builds the univariate polynomial q(t) = W_{i+1}(ω(t)) where l is the line
+    /// connecting b* and c*.
+    ///
+    /// Used for: Creating the prover’s line-restriction polynomial in the GKR protocol.
+    ///
+    /// Intuition:
+    /// This reduces the next-layer multilinear extension W_{i+1} to a single variable
+    /// by restricting it to the line l(t) = b* + t(c* - b*), enabling efficient
+    /// verification using a low-degree univariate polynomial.
+    ///
+    /// Since W_{i+1} is multilinear in k variables, q has degree at most k.
+    pub fn build_q(&self, b_star: &[F], c_star: &[F]) -> univariate::SparsePolynomial<F> {
+        let k = self.k_i_plus_1;
+        assert_eq!(b_star.len(), k, "b* must match the next-layer arity");
+        assert_eq!(c_star.len(), k, "c* must match the next-layer arity");
+
+        let eval = |t: F| {
+            let point: Vec<F> = b_star
+                .iter()
+                .zip(c_star.iter())
+                .map(|(b, c)| *b + t * (*c - *b))
+                .collect();
+
+            self.w_i_plus_1.evaluate(&point)
+        };
+
+        let samples: Vec<(F, F)> = (0..=k)
+            .map(|t| {
+                let t = F::from(t as u64);
+                (t, eval(t))
+            })
+            .collect();
+
+        interpolate_univariate(&samples)
+    }
+
     /// Used for:
     /// turning the final sumcheck point into the GKR claims [`b_star`], [`c_star`],
     /// [`w_b`], and [`w_c`].
@@ -190,26 +226,58 @@ impl<F: Field + Debug> SumCheckPoly<F> for LayerPoly<F> {
     }
 }
 
+/// Interpolates a univariate polynomial from its values at distinct points.
+///
+/// Used for: reconstructing the exact line restriction q(t) = W_{i+1}(b* + t(c* - b*)).
+fn interpolate_univariate<F: Field>(samples: &[(F, F)]) -> univariate::SparsePolynomial<F> {
+    let mut result = vec![F::zero(); samples.len()];
+
+    for (i, (x_i, y_i)) in samples.iter().enumerate() {
+        let mut basis = vec![F::one()];
+        let mut denominator = F::one();
+
+        for (j, (x_j, _)) in samples.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+
+            basis = multiply_by_linear(&basis, -*x_j, F::one());
+            denominator *= *x_i - *x_j;
+        }
+
+        let scale = *y_i * denominator.inverse().expect("sample points must be distinct");
+        for (degree, coeff) in basis.into_iter().enumerate() {
+            result[degree] += coeff * scale;
+        }
+    }
+
+    let coefficients = result
+        .into_iter()
+        .enumerate()
+        .filter_map(|(degree, coeff)| (!coeff.is_zero()).then_some((degree, coeff)))
+        .collect();
+
+    univariate::SparsePolynomial::from_coefficients_vec(coefficients)
+}
+
 /// Interpolates a degree-2 polynomial from its values at `t = 0, 1, 2`.
-///
-/// Used for: rebuilding the univariate round polynomial in GKR sumcheck, since each
-/// round polynomial has degree at most 2.
-///
-/// The input is [`evals`]:
-/// - `evals[0] = g(0)`
-/// - `evals[1] = g(1)`
-/// - `evals[2] = g(2)`
 fn interpolate_deg2<F: Field>(evals: [F; 3]) -> univariate::SparsePolynomial<F> {
-    let two_inv = F::from(2u64).inverse().unwrap();
+    let samples = [
+        (F::zero(), evals[0]),
+        (F::one(), evals[1]),
+        (F::from(2u64), evals[2]),
+    ];
 
-    // We want a polynomial g(t) = c0 + c1*t + c2*t^2.
-    // Since we know g(0), g(1), and g(2), we can solve for c0, c1, and c2.
-    // These formulas come from Lagrange interpolation.
-    let c0 = evals[0];
-    let c1 = F::from(3u64).neg() * evals[0] * two_inv
-        + F::from(2u64) * evals[1]
-        - evals[2] * two_inv;
-    let c2 = evals[0] * two_inv - evals[1] + evals[2] * two_inv;
+    interpolate_univariate(&samples)
+}
 
-    univariate::SparsePolynomial::from_coefficients_vec(vec![(0, c0), (1, c1), (2, c2)])
+fn multiply_by_linear<F: Field>(coefficients: &[F], constant_term: F, linear_term: F) -> Vec<F> {
+    let mut product = vec![F::zero(); coefficients.len() + 1];
+
+    for (degree, coefficient) in coefficients.iter().enumerate() {
+        product[degree] += *coefficient * constant_term;
+        product[degree + 1] += *coefficient * linear_term;
+    }
+
+    product
 }

@@ -4,7 +4,6 @@ use ark_poly::DenseMultilinearExtension;
 use ark_std::iterable::Iterable;
 use rand::Rng;
 use rand::seq::SliceRandom;
-use crate::gkr::variate_polynomial::compute_MLE;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Gatetype {Add, Mult}
@@ -124,10 +123,11 @@ pub fn convert_to_boolean_mapping<F: Field>(
     // This closure will be returned
     move |bits: &[u64]| {
 
-        // Convert the binary vector to a decimal index
-        let mut index = 0;
-        for i in 0..bits.len() {
-            index = index * 2 + bits[i] as usize;
+        // `compute_MLE` enumerates points in little-endian bit order, so we
+        // must decode indices the same way here.
+        let mut index = 0usize;
+        for (i, bit) in bits.iter().enumerate() {
+            index |= (*bit as usize) << i;
         }
 
         // Return the value at that index
@@ -167,28 +167,25 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
        input_length
     };
 
-    let mut evaluations: Vec<F> = Vec::with_capacity((n * n) * circuit[layer].len()); // Capacity for all evaluations (2^n inputs * number of gates in layer)
-    for i in 0..circuit[layer].len() { // Iterates every gate in the layer
-        for j in 0..n { // Iterates and evaluates every combination for the gate
-            for k in 0..n {
-                let evaluation: F = add_i(&circuit, layer, i, j, k);
-                evaluations.push(evaluation);
-            }
-        }
-    }
-
     let a_bits = circuit[layer].len().next_power_of_two().ilog2() as usize;
     let b_bits = n.next_power_of_two().ilog2() as usize;
     let c_bits = n.next_power_of_two().ilog2() as usize;
 
     let num_vars = a_bits + b_bits + c_bits;
 
-    // Since convert_to_boolean_mapping requires some power of 2, we pad the evaluations with 0's if it is not a power of 2
     let num_combinations = 1 << num_vars; // 2^num_vars
-    evaluations.resize(num_combinations, F::from(0)); // pad with zeros
+    let mut evaluations = vec![F::zero(); num_combinations];
 
-    let func = convert_to_boolean_mapping(evaluations);
-    compute_MLE(func,num_vars)
+    for i in 0..circuit[layer].len() {
+        for j in 0..n {
+            for k in 0..n {
+                let index = i + (j << a_bits) + (k << (a_bits + b_bits));
+                evaluations[index] = add_i(&circuit, layer, i, j, k);
+            }
+        }
+    }
+
+    DenseMultilinearExtension::from_evaluations_vec(num_vars, evaluations)
 }
 pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
     let gate = &circuit[layer][gate_index];
@@ -206,19 +203,6 @@ pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize)
     } else {
         input_length
     };
-    //let mut evaluations: Vec<F> = Vec::with_capacity((1 << n) * circuit[layer].len());
-    let mut evaluations: Vec<F> = Vec::with_capacity((n * n) * circuit[layer].len());
-    for i in 0..circuit[layer].len() {
-        for j in 0..n {
-            for k in 0..n {
-                let evaluation: F = mult_i(&circuit, layer, i, j, k);
-                evaluations.push(evaluation);
-            }
-
-
-
-        }
-    }
 
     let a_bits = circuit[layer].len().next_power_of_two().ilog2() as usize;
     let b_bits = n.next_power_of_two().ilog2() as usize;
@@ -227,8 +211,16 @@ pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize)
     let num_vars = a_bits + b_bits + c_bits;
 
     let num_combinations = 1 << num_vars; // 2^num_vars
-    evaluations.resize(num_combinations, F::from(0)); // pad with zeros
+    let mut evaluations = vec![F::zero(); num_combinations];
 
-    let func = convert_to_boolean_mapping(evaluations);
-    compute_MLE(func,num_vars)
+    for i in 0..circuit[layer].len() {
+        for j in 0..n {
+            for k in 0..n {
+                let index = i + (j << a_bits) + (k << (a_bits + b_bits));
+                evaluations[index] = mult_i(&circuit, layer, i, j, k);
+            }
+        }
+    }
+
+    DenseMultilinearExtension::from_evaluations_vec(num_vars, evaluations)
 }
