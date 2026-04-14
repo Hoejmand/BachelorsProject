@@ -5,10 +5,11 @@ mod tests {
     use super::*;
     use ark_bls12_381::Fr;
     use ark_poly::{MultilinearExtension, Polynomial};
-    use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, evaluate_circuit, mult_i_MLE, Gate, Gatetype, Layer};
+    use ark_std::UniformRand;
+    use crate::gkr::circuit::{add_i_MLE, convert_to_boolean_mapping, create_random_circuit, evaluate_circuit, mult_i_MLE, Gate, Gatetype, Layer};
     use crate::gkr::prover::Prover;
+    use crate::gkr::verifier::Verifier;
     use crate::gkr::variate_polynomial::{compute_MLE};
-    use super::*;
     use rand::thread_rng;
     fn fr(n: u64) -> Fr {
         Fr::from(n)
@@ -236,5 +237,60 @@ mod tests {
         let result = run_gkr_protocol(circuit, input, &mut rng);
 
         assert!(result.is_ok(), "{result:?}");
+    }
+
+    #[test]
+    fn test_gkr_10_times() {
+        let mut rng = thread_rng();
+        let amount_of_tests = 10;
+
+        for _ in 0..amount_of_tests {
+            let depth = 10;
+            let width = 10;
+
+            let circuit_i = create_random_circuit(depth, width, &mut rng);
+            let input = random_input(width, &mut rng);
+
+            let circuit_evaluated = evaluate_circuit(&circuit_i, input.clone());
+
+            let prover = Prover::new(circuit_i.clone(), input.clone());
+            let layer_prover = prover.prove_layer(0, vec![]);
+
+            assert_eq!(prover.evaluated_circuit, circuit_evaluated, "Prover evaluation mismatch with direct evaluation");
+            assert_eq!(layer_prover.claimed_sum(), circuit_evaluated[0][0], "Top layer claim mismatch");
+
+            let result = run_gkr_protocol(circuit_i, input, &mut rng);
+
+            assert!(result.is_ok(), "{result:?}");
+        }
+    }
+
+    #[test]
+    fn negative_test_gkr_10000_times() {
+        let mut rng = thread_rng();
+        let amount_of_tests = 10000;
+
+        for _ in 0..amount_of_tests {
+            let depth = 10;
+            let width = 10;
+
+            let circuit_i = create_random_circuit(depth, width, &mut rng);
+            let input = random_input(width, &mut rng);
+
+            let prover = Prover::new(circuit_i.clone(), input.clone());
+            let verifier = Verifier::new(circuit_i.clone(), input.len());
+            let mut layer_prover = prover.prove_layer(0, vec![]);
+            let bad_claim = layer_prover.claimed_sum() + Fr::rand(&mut rng);
+
+            assert!(
+                verifier.verify_layer(0, bad_claim, &[], &mut layer_prover, &mut rng).is_err(),
+                "Verifier accepted a tampered top-layer claim"
+            );
+        }
+    }
+
+    /// Helper function to generate random field elements for your input layer
+    fn random_input<R: Rng>(size: usize, rng: &mut R) -> Vec<Fr> {
+        (0..size).map(|_| Fr::rand(rng)).collect()
     }
 }

@@ -43,10 +43,14 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
     // Our GKR impl. has 1 output gate
     let mut current_width = 1;
 
-    for i in (0..depth) {
+    for i in 0..depth {
         let mut layer: Layer = Vec::new();
 
-        let min_width_next = std::cmp::max(1, current_width / 2);
+        let min_width_next = if i + 1 < depth {
+            std::cmp::max(2, current_width / 2)
+        } else {
+            1
+        };
         let max_width_next = std::cmp::min(current_width * 2, max_width);
 
         let width_next = rng.gen_range(min_width_next..=max_width_next);
@@ -56,7 +60,7 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
         let mut pool_of_connections: Vec<usize> = (0.. width_next).collect();
 
         while pool_of_connections.len() < 2 * current_width {
-            pool_of_connections.push(rng.gen_range(0..=width_next));
+            pool_of_connections.push(rng.gen_range(0..width_next));
         }
         // Shuffle pool, to make it random
         pool_of_connections.shuffle(&mut rng);
@@ -73,6 +77,7 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
             layer.push(Gate::new(typ, left_in, right_in));
         }
         circuit.push(layer);
+        current_width = width_next;
     }
     return circuit
 }
