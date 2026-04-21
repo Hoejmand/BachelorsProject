@@ -5,6 +5,8 @@ use crate::sum_check::boolean_hypercube::BooleanHypercube;
 use crate::sum_check::SumCheckPoly;
 
 pub struct OptimizedProver<F: Field, P: SumCheckPoly<F>> {
+    pub p: P,
+    pub q: P,
     p_vals: Vec<F>,
     q_vals: Vec<F>,
     c_1: F,
@@ -41,6 +43,8 @@ impl<F: Field, P:SumCheckPoly<F>> OptimizedProver<F, P> {
         println!("manual sum = {:?}, matches c_1: {}", manual, manual == c_1);
 
         Self {
+            p,
+            q,
             p_vals,
             q_vals,
             c_1,

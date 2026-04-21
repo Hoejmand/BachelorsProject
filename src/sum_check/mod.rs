@@ -5,7 +5,7 @@ pub mod verifier;
 
 #[cfg(test)]
 mod tests;
-mod optimized_prover;
+pub mod optimized_prover;
 
 use ark_ff::Field;
 use ark_poly::{multivariate, univariate, DenseMVPolynomial, Polynomial};
@@ -167,5 +167,7 @@ pub fn run_optimized_sumcheck_protocol<F: Field, R: Rng>(
         p_val * q_val,
         "Final check failed: Prover's claim is invalid!"
     );
+    
+    
 }
 

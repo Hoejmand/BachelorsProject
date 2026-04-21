@@ -2,11 +2,12 @@ use ark_ff::{Field, Zero};
 use criterion::{BatchSize, BenchmarkId, Criterion, black_box, criterion_group, criterion_main};
 use ark_std::rand::{SeedableRng, rngs::StdRng};
 use ark_test_curves::bls12_381::Fr;
-use rust_implementation::sum_check::{run_sumcheck_protocol, SumCheckPoly}; // TODO ADD OPTIMIZED SUMCHECK PROTOCOL
+use rust_implementation::sum_check::{run_optimized_sumcheck_protocol, run_sumcheck_protocol, SumCheckPoly}; // TODO ADD OPTIMIZED SUMCHECK PROTOCOL
 use ark_poly::{multivariate::Term, multivariate::{SparsePolynomial, SparseTerm}, DenseMVPolynomial};
 use ark_std::UniformRand;
 use rand::Rng;
 use rust_implementation::sum_check::prover::Prover;
+use rust_implementation::sum_check::optimized_prover::OptimizedProver;
 use rust_implementation::sum_check::verifier::{Verifier, VerifierRoundResult};
 
 
@@ -40,11 +41,12 @@ const SAMPLE_SIZE:    usize = 50;
 
 type TestPoly = SparsePolynomial<Fr, SparseTerm>;
 
-type ProtocolFn = fn(TestPoly, usize, &mut StdRng);
+type ProtocolFn = fn(TestPoly, TestPoly, usize, &mut StdRng);
 
+// Baseline takes p and q as parameter, but uses multiply_polys to create g and use in the non-optimized sumcheck
 const PROTOCOLS: &[(&str, ProtocolFn)] = &[
-    ("baseline",  |g, nv, rng| { run_sumcheck_protocol(g, nv, rng); }),
-    ("optimized", |g, nv, rng| { run_sumcheck_protocol(g, nv, rng); }), // TODO
+    ("baseline",  |p,q, nv, rng| { run_sumcheck_protocol(multiply_polys(&p,&q), nv, rng); }),
+    ("optimized", |p,q, nv, rng| { run_optimized_sumcheck_protocol(p, q, nv, rng); }), // TODO
 ];
 
 
@@ -114,7 +116,7 @@ fn bench_full_protocol(c: &mut Criterion) {
             .sample_size(SAMPLE_SIZE);
 
         for &nv in SWEEP.num_vars {
-            let g = make_poly(nv, fixed_deg, fixed_terms, fixed_seed);
+            let (p,q) = make_poly_pair(nv, fixed_deg, fixed_terms, fixed_seed);
             let id = BenchmarkId::new(
                 format!("deg{fixed_deg}_t{fixed_terms}"),
                 format!("{nv}v"),
@@ -122,9 +124,9 @@ fn bench_full_protocol(c: &mut Criterion) {
             group.bench_with_input(id, &nv, |b, &nv| {
                 b.iter_batched(
                     || {
-                        (g.clone(), StdRng::seed_from_u64(CHALLENGE_SEED))
+                        (p.clone(), q.clone(),StdRng::seed_from_u64(CHALLENGE_SEED))
                     },
-                    |(g, mut rng)| protocol_fn(black_box(g), nv, &mut rng),
+                    |(p,q, mut rng)| protocol_fn(black_box(p),black_box(q), nv, &mut rng),
                     BatchSize::SmallInput,
                 );
             });
@@ -148,14 +150,14 @@ fn bench_degree_scaling(c: &mut Criterion) {
             .sample_size(SAMPLE_SIZE);
 
         for &deg in SWEEP.max_degree {
-            let g = make_poly(fixed_vars, deg, fixed_terms, 123);
+            let (p,q) = make_poly_pair(fixed_vars, deg, fixed_terms, 123);
             group.bench_with_input(
                 BenchmarkId::from_parameter(format!("{deg}d")),
                 &deg,
                 |b, _| {
                     b.iter_batched(
-                        || (g.clone(), StdRng::seed_from_u64(CHALLENGE_SEED)),
-                        |(g, mut rng)| protocol_fn(black_box(g), fixed_vars, &mut rng),
+                        || (p.clone(),q.clone(), StdRng::seed_from_u64(CHALLENGE_SEED)),
+                        |(p,q, mut rng)| protocol_fn(black_box(p),black_box(q), fixed_vars, &mut rng),
                         BatchSize::SmallInput,
                     );
                 },
@@ -180,14 +182,14 @@ fn bench_terms_scaling(c: &mut Criterion) {
             .sample_size(SAMPLE_SIZE);
 
         for &terms in SWEEP.num_terms {
-            let g = make_poly(fixed_vars, fixed_deg, terms, 123);
+            let (p,q) = make_poly_pair(fixed_vars, fixed_deg, terms, 123);
             group.bench_with_input(
                 BenchmarkId::from_parameter(format!("{terms}t")),
                 &terms,
                 |b, _| {
                     b.iter_batched(
-                        || (g.clone(), StdRng::seed_from_u64(CHALLENGE_SEED)),
-                        |(g, mut rng)| protocol_fn(black_box(g), fixed_vars, &mut rng),
+                        || (p.clone(), q.clone(),StdRng::seed_from_u64(CHALLENGE_SEED)),
+                        |(p,q, mut rng)| protocol_fn(black_box(p),black_box(q), fixed_vars, &mut rng),
                         BatchSize::SmallInput,
                     );
                 },
@@ -212,15 +214,15 @@ fn bench_seed_variance(c: &mut Criterion) {
         .sample_size(SAMPLE_SIZE);
 
     for &seed in SWEEP.poly_seeds {
-        let g = make_poly(nv, deg, terms, seed);
+        let (p,q) = make_poly_pair(nv, deg, terms, seed);
         for (protocol_name, protocol_fn) in PROTOCOLS {
             group.bench_with_input(
                 BenchmarkId::new(*protocol_name, format!("seed{seed}")),
                 &seed,
                 |b, _| {
                     b.iter_batched(
-                        || (g.clone(), StdRng::seed_from_u64(CHALLENGE_SEED)),
-                        |(g, mut rng)| protocol_fn(black_box(g), nv, &mut rng),
+                        || (p.clone(),q.clone(), StdRng::seed_from_u64(CHALLENGE_SEED)),
+                        |(p,q, mut rng)| protocol_fn(black_box(p),black_box(q), nv, &mut rng),
                         BatchSize::SmallInput,
                     );
                 },
@@ -235,7 +237,10 @@ fn bench_seed_variance(c: &mut Criterion) {
 fn bench_prover_rounds(c: &mut Criterion) {
     // identical to your current bench but also sweeps num_vars
     for &nv in &[8usize, 12, 16] {   // 3 representative sizes
-        let g = make_poly(nv, 4, 10, 123);
+        let (p,q) = make_poly_pair(nv, 4, 10, 123);
+        let g = multiply_polys(&p,&q);
+
+        // Implementation for non-optimized version
         let mut group = c.benchmark_group(
             format!("sumcheck/prover/round/{nv}v")
         );
@@ -258,6 +263,21 @@ fn bench_prover_rounds(c: &mut Criterion) {
             );
         }
         group.finish();
+
+        // Optimized version
+        let mut group = c.benchmark_group(format!("sumcheck/optimized_prover/round/optimized/{nv}v"));
+        group.measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+        for round in 0..nv {
+            group.bench_with_input(BenchmarkId::from_parameter(round), &round, |b, &round| {
+                b.iter_batched(
+                    || prepare_optimized_prover_for_round(&p, &q, round),
+                    |(mut prover, r_prev)| black_box(prover.round(black_box(r_prev), round)),
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+        group.finish();
     }
 }
 
@@ -267,6 +287,73 @@ fn make_poly(nv: usize, deg: usize, terms: usize, seed: u64) -> TestPoly {
     let mut rng = StdRng::seed_from_u64(seed);
     random_polynomial::<Fr>(nv, deg, terms, &mut rng)
 }
+// -- Optimized version relveant methods -----------
+fn make_poly_pair(nv: usize, deg: usize, terms: usize, seed: u64) -> (TestPoly, TestPoly) {
+    let mut rng = StdRng::seed_from_u64(seed);
+    let p = random_polynomial::<Fr>(nv, deg, terms, &mut rng);
+    let q = random_polynomial::<Fr>(nv, deg, terms, &mut rng);
+    (p, q)
+}
+
+fn prepare_optimized_prover_for_round(p: &TestPoly, q: &TestPoly, round: usize) -> (OptimizedProver<Fr, TestPoly>, Fr) {
+    let mut prover = OptimizedProver::new(p.clone(), q.clone());
+    let c_1 = prover.c_1();
+
+    // Computes the degree
+    let deg_p = prover.p.degree_bounds();
+    let deg_q = prover.q.degree_bounds();
+
+    // elementwise sum → degree of product
+    let deg_g: Vec<usize> = deg_p
+        .iter()
+        .zip(deg_q.iter())
+        .map(|(a, b)| a + b)
+        .collect();
+
+    let mut verifier = Verifier::new(p.num_vars, c_1, deg_g);
+    let mut rng = StdRng::seed_from_u64(CHALLENGE_SEED);
+    let mut r_prev = Fr::zero();
+
+    for j in 0..round {
+        let g_j = prover.round(r_prev, j);
+        match verifier.round(g_j, j, &mut rng).unwrap() {
+            VerifierRoundResult::JthRound(r_j) => r_prev = r_j,
+            VerifierRoundResult::FinalRound(_) => unreachable!("round setup ended too early"),
+        }
+    }
+
+    (prover, r_prev)
+}
+
+
+// MULT method for polys
+fn multiply_polys(p: &TestPoly, q: &TestPoly) -> TestPoly {
+    let num_vars = p.num_vars.max(q.num_vars);
+    let mut terms = Vec::new();
+
+    for (coeff_p, term_p) in p.terms() {
+        for (coeff_q, term_q) in q.terms() {
+            let new_coeff = *coeff_p * coeff_q;
+            let new_term = merge_terms(term_p, term_q);
+            terms.push((new_coeff, new_term));
+        }
+    }
+
+    SparsePolynomial::from_coefficients_vec(num_vars, terms)
+}
+// Helper for MULT
+fn merge_terms(a: &SparseTerm, b: &SparseTerm) -> SparseTerm {
+    let mut map: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+    for (var, exp) in a.iter().chain(b.iter()) {
+        *map.entry(*var).or_insert(0) += exp;
+    }
+    let mut merged: Vec<(usize, usize)> = map.into_iter().collect();
+    merged.sort_by_key(|(var, _)| *var);
+    SparseTerm::new(merged)
+}
+
+
+
 
 
 // ── Criterion wiring ─────────────────────────────────────────────────────────
@@ -280,13 +367,6 @@ criterion_group!(
     bench_prover_rounds,
 );
 criterion_main!(benches);
-
-
-
-
-
-
-
 
 /* ********************************* Previous ******************************
 
