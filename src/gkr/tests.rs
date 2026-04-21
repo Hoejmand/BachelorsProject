@@ -54,7 +54,6 @@ mod tests {
         assert_eq!(evaluated[0][0], fr(21), "Mult(3,7) should be 21");
     }
 
-
     // ************ VARIATE POLY TESTS  ************
     #[test]
     fn test_create_mle_two_vars() {
