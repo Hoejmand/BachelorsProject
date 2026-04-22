@@ -5,13 +5,11 @@ use ark_poly::{univariate, DenseMVPolynomial};
 use univariate::SparsePolynomial;
 
 
-
 /// Turn a multivariate polynomial into a univariate polynomial
 ///
 /// poly: Multivariate-Polynomium we want to make Univariate
 /// j: index
 /// at: a 'read-only'-slice of the previous determined coordinates by the sum in ['multi_to_univariate_with_fixed_vars']
-///
 fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
     poly: &P,
     j: usize,
@@ -43,7 +41,6 @@ fn multi_to_univariate_at_xj<F: Field, P: DenseMVPolynomial<F>>(
 ///
 /// Each round Prover has to send Verifier a univariate polynomial that is claimed to be
 ///   --> sum g(r_1, r_2, ... r_{j-1}, X_j, ..., {X_n})
-///
 pub fn multi_to_univariate_with_fixed_vars<F: Field, P: DenseMVPolynomial<F>>(
     g: &P,
     j: usize,

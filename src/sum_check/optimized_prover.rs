@@ -34,13 +34,9 @@ impl<F: Field, P:SumCheckPoly<F>> OptimizedProver<F, P> {
             c_1 += p_value * q_value;
         }
 
-        println!("c_1 = {:?}", c_1);
-        println!("p_vals = {:?}", p_vals);
-        println!("q_vals = {:?}", q_vals);
-
         // Manually verify: sum of p*q over hypercube
-        let manual: F = p_vals.iter().zip(q_vals.iter()).map(|(a,b)| *a * *b).sum();
-        println!("manual sum = {:?}, matches c_1: {}", manual, manual == c_1);
+        //let manual: F = p_vals.iter().zip(q_vals.iter()).map(|(a,b)| *a * *b).sum();
+        //assert_eq!(manual, c_1, "manual sum of p*q must match c_1");
 
         Self {
             p,
@@ -83,7 +79,6 @@ impl<F: Field, P:SumCheckPoly<F>> OptimizedProver<F, P> {
             self.q_vals = Self::fold(&self.q_vals, r_j);
             self.r.push(r_j);
         }
-        println!("Step 1 of round {} is OK", j);
 
         // STEP 2: compute g(0), g(1), g(2) since we have a 2-degree poly by p * q
         let mut g0 = F::zero();

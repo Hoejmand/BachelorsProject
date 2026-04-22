@@ -75,28 +75,17 @@ pub fn run_sumcheck_rounds<F: Field, P: SumCheckPoly<F>, R: Rng>(
 }
 
 pub fn run_optimized_sumcheck_rounds<F: Field, P: SumCheckPoly<F>, R: Rng>(
-    mut optimizedProver: OptimizedProver<F, P>,
+    mut optimized_prover: OptimizedProver<F, P>,
     mut verifier: Verifier<F>,
     rng: &mut R,
 ) -> Result<FinalRound<F>, ()> {
     let mut r_prev = F::zero();
 
     for j in 0..verifier.num_rounds() {
-        println!("Start of round{}", j);
-        let g_j = optimizedProver.round(r_prev, j);
-        /*match verifier.round(g_j, j, rng)? {
+        let g_j = optimized_prover.round(r_prev, j);
+        match verifier.round(g_j, j, rng)? {
             VerifierRoundResult::JthRound(r_j) => r_prev = r_j,
             VerifierRoundResult::FinalRound(final_round) => return Ok(final_round),
-        }*/
-        match verifier.round(g_j, j, rng)? {
-            VerifierRoundResult::JthRound(r_j) => {
-                println!("JthRound is {}",j);
-                r_prev = r_j;
-            }
-            VerifierRoundResult::FinalRound(final_round) => {
-                println!("FinalRound is {}",j);
-                return Ok(final_round);
-            }
         }
     }
 
