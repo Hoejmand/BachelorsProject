@@ -98,7 +98,29 @@ fn prepare_prover_for_round(g: &TestPoly, round: usize) -> (Prover<Fr, TestPoly>
 }
 
 
+fn prepare_verifier_for_round(
+    g: &TestPoly,
+    round: usize,
+) -> (Verifier<Fr>, ark_poly::univariate::SparsePolynomial<Fr>, StdRng) {
+    let mut prover = Prover::new(g.clone());
+    let c_1 = prover.c_1();
+    let mut verifier = Verifier::new(g.num_vars, c_1, g.degree_bounds());
+    let mut rng = StdRng::seed_from_u64(CHALLENGE_SEED);
+    let mut r_prev = Fr::zero();
 
+    // Advance both prover and verifier to the target round
+    for j in 0..round {
+        let g_j = prover.round(r_prev, j);
+        match verifier.round(g_j, j, &mut rng).unwrap() {
+            VerifierRoundResult::JthRound(r_j) => r_prev = r_j,
+            VerifierRoundResult::FinalRound(_) => unreachable!("round setup ended too early"),
+        }
+    }
+
+    // Produce the univariate polynomial the verifier will receive in this round
+    let g_j = prover.round(r_prev, round);
+    (verifier, g_j, rng)
+}
 
 // ── Full-protocol comparison sweep ──────────────────────────────────────────
 
@@ -251,7 +273,7 @@ fn bench_seed_variance(c: &mut Criterion) {
     group.finish();
 }
 
-// ── Per-round breakdown (kept from your original, extended for both protocols) ──
+// ── Per-round breakdown ———————————————————
 
 fn bench_prover_rounds(c: &mut Criterion) {
     // identical to your current bench but also sweeps num_vars
@@ -295,6 +317,36 @@ fn bench_prover_rounds(c: &mut Criterion) {
                     BatchSize::SmallInput,
                 );
             });
+        }
+        group.finish();
+    }
+}
+
+
+fn bench_verifier_rounds(c: &mut Criterion) {
+    for &nv in &[8usize, 12, 16] {
+        let (p, q) = make_poly_pair(nv, 1, 10, 123);
+        let g = multiply_polys(&p, &q);
+
+        let mut group = c.benchmark_group(format!("sumcheck/verifier/round/{nv}v"));
+        group
+            .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+
+        for round in 0..nv {
+            group.bench_with_input(
+                BenchmarkId::from_parameter(round),
+                &round,
+                |b, &round| {
+                    b.iter_batched(
+                        || prepare_verifier_for_round(&g, round),
+                        |(mut verifier, g_j, mut rng)| {
+                            black_box(verifier.round(black_box(g_j), round, &mut rng).unwrap())
+                        },
+                        BatchSize::SmallInput,
+                    );
+                },
+            );
         }
         group.finish();
     }
@@ -384,5 +436,6 @@ criterion_group!(
     bench_terms_scaling,
     bench_seed_variance,
     bench_prover_rounds,
+    bench_verifier_rounds,
 );
 criterion_main!(benches);
