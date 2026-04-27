@@ -122,6 +122,25 @@ fn prepare_verifier_for_round(
     (verifier, g_j, rng)
 }
 
+fn final_random_point(p: &TestPoly, q: &TestPoly) -> Vec<Fr> {
+    let prover = OptimizedProver::new(p.clone(), q.clone());
+    let c_1 = prover.c_1();
+
+    let deg_g: Vec<usize> = prover.p.degree_bounds()
+        .iter()
+        .zip(prover.q.degree_bounds().iter())
+        .map(|(a, b)| a + b)
+        .collect();
+
+    let verifier = Verifier::new(p.num_vars, c_1, deg_g);
+    let mut rng = StdRng::seed_from_u64(CHALLENGE_SEED);
+
+    rust_implementation::sum_check::run_optimized_sumcheck_rounds(prover, verifier, &mut rng)
+        .unwrap()
+        .random_point
+}
+
+
 // ── Full-protocol comparison sweep ──────────────────────────────────────────
 
 fn bench_full_protocol(c: &mut Criterion) {
@@ -275,6 +294,38 @@ fn bench_seed_variance(c: &mut Criterion) {
 
 // ── Per-round breakdown ———————————————————
 
+fn bench_prover_new(c: &mut Criterion) {
+    for &nv in &[8usize, 12, 16] {
+        let (p, q) = make_poly_pair(nv, 1, 10, 123);
+        let g = multiply_polys(&p, &q);
+
+        let mut group = c.benchmark_group(format!("sumcheck/prover/new/{nv}v"));
+        group
+            .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+
+        group.bench_function("baseline", |b| {
+            b.iter_batched(
+                || g.clone(),
+                |g| black_box(Prover::new(g)),
+                BatchSize::SmallInput,
+            );
+        });
+
+        group.bench_function("optimized", |b| {
+            b.iter_batched(
+                || (p.clone(), q.clone()),
+                |(p, q)| black_box(OptimizedProver::new(p, q)),
+                BatchSize::SmallInput,
+            );
+        });
+
+        group.finish();
+    }
+}
+
+
+
 fn bench_prover_rounds(c: &mut Criterion) {
     // identical to your current bench but also sweeps num_vars
     for &nv in &[8usize, 12, 16] {   // 3 representative sizes
@@ -348,6 +399,38 @@ fn bench_verifier_rounds(c: &mut Criterion) {
                 },
             );
         }
+        group.finish();
+    }
+}
+
+
+fn bench_oracle_check(c: &mut Criterion) {
+    for &nv in &[8usize, 12, 16] {
+        let (p, q) = make_poly_pair(nv, 1, 10, 123);
+        let g = multiply_polys(&p, &q);
+        let final_point = final_random_point(&p, &q);
+
+        let mut group = c.benchmark_group(format!("sumcheck/oracle_check/{nv}v"));
+        group
+            .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+
+        group.bench_function("baseline", |b| {
+            b.iter(|| {
+                use ark_poly::Polynomial;
+                black_box(Polynomial::evaluate(black_box(&g), black_box(&final_point)))
+            });
+        });
+
+        group.bench_function("optimized", |b| {
+            b.iter(|| {
+                use ark_poly::Polynomial;
+                let vp = Polynomial::evaluate(black_box(&p), black_box(&final_point));
+                let vq = Polynomial::evaluate(black_box(&q), black_box(&final_point));
+                black_box(vp * vq)
+            });
+        });
+
         group.finish();
     }
 }
@@ -426,7 +509,6 @@ fn merge_terms(a: &SparseTerm, b: &SparseTerm) -> SparseTerm {
 
 
 
-
 // ── Criterion wiring ─────────────────────────────────────────────────────────
 
 criterion_group!(
@@ -435,7 +517,9 @@ criterion_group!(
     bench_degree_scaling,
     bench_terms_scaling,
     bench_seed_variance,
+    bench_prover_new,
     bench_prover_rounds,
     bench_verifier_rounds,
+    bench_oracle_check,
 );
 criterion_main!(benches);
