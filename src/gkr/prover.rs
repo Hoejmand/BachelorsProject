@@ -1,11 +1,11 @@
 use ark_ff::Field;
-use ark_poly::{DenseMultilinearExtension, Polynomial, univariate};
+use ark_poly::{univariate, DenseMultilinearExtension, Polynomial};
 use ark_std::fmt::Debug;
 
-use crate::gkr::circuit::{Circuit, EvaluatedCircuit, add_i_MLE, evaluate_circuit, mult_i_MLE};
-use crate::sum_check::{SumCheckPoly, prover::Prover as SumCheckProver};
-use crate::sum_check::verifier::FinalRound;
+use crate::gkr::circuit::{add_i_MLE, evaluate_circuit, mult_i_MLE, Circuit, EvaluatedCircuit};
 use crate::sum_check::boolean_hypercube::BooleanHypercube;
+use crate::sum_check::verifier::FinalRound;
+use crate::sum_check::{prover::Prover as SumCheckProver, SumCheckPoly};
 
 /// GKR Prover
 ///
@@ -39,6 +39,14 @@ pub struct LayerClaims<F: Field> {
     pub w_c: F,
 }
 
+pub trait GkrLayerProver<F: Field> {
+    fn claimed_sum(&self) -> F;
+    fn num_rounds(&self) -> usize;
+    fn degree_bounds(&self) -> Vec<usize>;
+    fn round(&mut self, r_prev: F, j: usize) -> univariate::SparsePolynomial<F>;
+    fn finalize(&self, final_round: &FinalRound<F>) -> LayerClaims<F>;
+}
+
 impl<F: Field + Debug> Prover<F> {
     pub fn new(circuit: Circuit, input: Vec<F>) -> Self {
         let evaluated_circuit = evaluate_circuit(&circuit, input.clone());
@@ -63,8 +71,7 @@ impl<F: Field + Debug> Prover<F> {
         let k_i_plus_1 = next_layer_vals.len().next_power_of_two().ilog2() as usize;
         let mut padded_vals = next_layer_vals.clone();
         padded_vals.resize(1usize << k_i_plus_1, F::zero());
-        let w_i_plus_1 =
-            DenseMultilinearExtension::from_evaluations_vec(k_i_plus_1, padded_vals);
+        let w_i_plus_1 = DenseMultilinearExtension::from_evaluations_vec(k_i_plus_1, padded_vals);
 
         let layer_poly = LayerPoly {
             r_i,
@@ -154,6 +161,28 @@ impl<F: Field + Debug> LayerSumcheckProver<F> {
     }
 }
 
+impl<F: Field + Debug> GkrLayerProver<F> for LayerSumcheckProver<F> {
+    fn claimed_sum(&self) -> F {
+        self.claimed_sum()
+    }
+
+    fn num_rounds(&self) -> usize {
+        self.num_rounds()
+    }
+
+    fn degree_bounds(&self) -> Vec<usize> {
+        self.degree_bounds()
+    }
+
+    fn round(&mut self, r_prev: F, j: usize) -> univariate::SparsePolynomial<F> {
+        self.round(r_prev, j)
+    }
+
+    fn finalize(&self, final_round: &FinalRound<F>) -> LayerClaims<F> {
+        self.finalize(final_round)
+    }
+}
+
 #[derive(Clone)]
 pub struct LayerPoly<F: Field + Debug> {
     pub r_i: Vec<F>,
@@ -181,8 +210,7 @@ impl<F: Field + Debug> SumCheckPoly<F> for LayerPoly<F> {
         let w_i_plus_1_b = self.w_i_plus_1.evaluate(&b.to_vec());
         let w_i_plus_1_c = self.w_i_plus_1.evaluate(&c.to_vec());
 
-        (add_i_val * (w_i_plus_1_b + w_i_plus_1_c))
-            + (mult_i_val * (w_i_plus_1_b * w_i_plus_1_c))
+        (add_i_val * (w_i_plus_1_b + w_i_plus_1_c)) + (mult_i_val * (w_i_plus_1_b * w_i_plus_1_c))
     }
 
     /// Similar to the multi_to_uni function.
@@ -245,7 +273,10 @@ fn interpolate_univariate<F: Field>(samples: &[(F, F)]) -> univariate::SparsePol
             denominator *= *x_i - *x_j;
         }
 
-        let scale = *y_i * denominator.inverse().expect("sample points must be distinct");
+        let scale = *y_i
+            * denominator
+                .inverse()
+                .expect("sample points must be distinct");
         for (degree, coeff) in basis.into_iter().enumerate() {
             result[degree] += coeff * scale;
         }

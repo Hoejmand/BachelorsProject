@@ -2,17 +2,17 @@
 // Should use multilinear extensions to do so
 // Should use some implementation of the add and mult functions
 
+use ark_ff::Field;
 use ark_poly::DenseMultilinearExtension;
 use ark_poly::MultilinearExtension;
-use ark_ff::Field;
-
 
 /// Takes a boolean function as input (that is the binary mapping from gates to values)
 /// Converts this into its respective MLE
 /// Note: Do NOT exceed 20 variables
-pub fn compute_MLE<F:Field, Func> (f: Func, num_vars: usize) -> DenseMultilinearExtension<F>
-    where Func: Fn(&[u64]) -> F {
-
+pub fn compute_MLE<F: Field, Func>(f: Func, num_vars: usize) -> DenseMultilinearExtension<F>
+where
+    Func: Fn(&[u64]) -> F,
+{
     // Computes the number of evaluations by bitwise shifting to the left starting from 1
     let mut evaluations: Vec<F> = Vec::with_capacity(1 << num_vars);
 
@@ -34,6 +34,3 @@ pub fn compute_MLE<F:Field, Func> (f: Func, num_vars: usize) -> DenseMultilinear
     // It then computes evaluations on other than boolean inputs "on the fly"
     DenseMultilinearExtension::from_evaluations_vec(num_vars, evaluations)
 }
-
-
-

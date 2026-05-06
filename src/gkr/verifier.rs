@@ -1,10 +1,10 @@
 use ark_ff::Field;
-use ark_poly::{DenseMultilinearExtension, Polynomial, univariate};
+use ark_poly::{univariate, DenseMultilinearExtension, Polynomial};
 use ark_std::fmt::Debug;
 use ark_std::rand::Rng;
 
-use crate::gkr::circuit::{Circuit, add_i_MLE, mult_i_MLE};
-use crate::gkr::prover::LayerSumcheckProver;
+use crate::gkr::circuit::{add_i_MLE, mult_i_MLE, Circuit};
+use crate::gkr::prover::GkrLayerProver;
 use crate::sum_check::verifier::{FinalRound, Verifier as SumCheckVerifier, VerifierRoundResult};
 
 /// GKR Verifier
@@ -46,12 +46,12 @@ impl<F: Field + Debug> Verifier<F> {
 
     /// Verify the sumcheck instance for one GKR layer. The caller provides the
     /// current layer claim `m_i` and random point `r_i`.
-    pub fn verify_layer<R: Rng>(
+    pub fn verify_layer<P: GkrLayerProver<F>, R: Rng>(
         &self,
         layer: usize,
         claimed_sum: F,
         r_i: &[F],
-        layer_prover: &mut LayerSumcheckProver<F>,
+        layer_prover: &mut P,
         rng: &mut R,
     ) -> Result<LayerVerification<F>, ()> {
         let mut sumcheck_verifier = SumCheckVerifier::new(
@@ -74,7 +74,17 @@ impl<F: Field + Debug> Verifier<F> {
         let add_i = add_i_MLE(&self.circuit, layer, self.input_len);
         let mult_i = mult_i_MLE(&self.circuit, layer, self.input_len);
 
-        if final_round.expected_evaluation != evaluate_layer_claim(&add_i, &mult_i, r_i, &claims.b_star, &claims.c_star, claims.w_b, claims.w_c) {
+        if final_round.expected_evaluation
+            != evaluate_layer_claim(
+                &add_i,
+                &mult_i,
+                r_i,
+                &claims.b_star,
+                &claims.c_star,
+                claims.w_b,
+                claims.w_c,
+            )
+        {
             return Err(());
         }
 
@@ -98,11 +108,15 @@ impl<F: Field + Debug> Verifier<F> {
         w_c: F,
         rng: &mut R,
     ) -> Result<(), ()> {
-        if q.evaluate(&F::zero()) != w_b || q.evaluate(&F::one()) != w_c { return Err(()); }
+        if q.evaluate(&F::zero()) != w_b || q.evaluate(&F::one()) != w_c {
+            return Err(());
+        }
 
         // Degree check. Total_degree*
         let degree_bound = b_star.len();
-        if q.degree() > degree_bound { return Err(()); }
+        if q.degree() > degree_bound {
+            return Err(());
+        }
 
         let r_star = F::rand(rng);
         self.m.push(q.evaluate(&r_star));

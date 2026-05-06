@@ -1,40 +1,55 @@
-use std::cmp::PartialEq;
-use ark_ff::{Field};
+use ark_ff::Field;
 use ark_poly::DenseMultilinearExtension;
 use ark_std::iterable::Iterable;
-use rand::Rng;
 use rand::seq::SliceRandom;
+use rand::Rng;
+use std::cmp::PartialEq;
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Gatetype {Add, Mult}
+pub enum Gatetype {
+    Add,
+    Mult,
+}
 #[derive(Clone, Copy)]
-pub struct Gate {typ: Gatetype, left_in: usize, right_in: usize}
+pub struct Gate {
+    typ: Gatetype,
+    left_in: usize,
+    right_in: usize,
+}
 pub type Layer = Vec<Gate>;
-pub(crate) type Circuit = Vec<Layer>; // Vec[Vec[Gate]]
+pub type Circuit = Vec<Layer>; // Vec[Vec[Gate]]
 
 // Circuit[i][j] -> Gate ´G´
 // G = {typ, left_in, right_in}
 // Circuit[i+1][G.left_in] -> The left input-gate for gate ´G´
 // Circuit[i+1][G.right_in] -> The right input-gate for gate ´G´
 
-pub(crate) type EvaluatedCircuit<F: Field> = Vec<Vec<F>>;
-
+pub type EvaluatedCircuit<F> = Vec<Vec<F>>;
 
 impl Gate {
     /// Construtor for `Gate`
-    /// 
+    ///
     /// having left_in (or right_in) = -1 means: no input
     pub fn new(typ: Gatetype, left_in: usize, right_in: usize) -> Gate {
-        Self{typ, left_in, right_in}
+        Self {
+            typ,
+            left_in,
+            right_in,
+        }
     }
-    pub fn get_typ(&self) -> Gatetype { self.typ }
-    pub fn get_left_in(&self) -> usize { self.left_in }
-    pub fn get_right_in(&self) -> usize { self.right_in }
+    pub fn get_typ(&self) -> Gatetype {
+        self.typ
+    }
+    pub fn get_left_in(&self) -> usize {
+        self.left_in
+    }
+    pub fn get_right_in(&self) -> usize {
+        self.right_in
+    }
 }
 
-
 /// Creates a RANDOM circuit with each [`Layer`] having at most [`Width`] gates.
-/// 
+///
 /// Each layer has to be fully connected to the one above, meaning each output,
 /// has to become input to the layer below.
 /// Output-Layer is at index 0
@@ -57,7 +72,7 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
 
         // Pool of input-gates
         // Ensures each gate below is connected to a gate above
-        let mut pool_of_connections: Vec<usize> = (0.. width_next).collect();
+        let mut pool_of_connections: Vec<usize> = (0..width_next).collect();
 
         while pool_of_connections.len() < 2 * current_width {
             pool_of_connections.push(rng.gen_range(0..width_next));
@@ -65,21 +80,24 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
         // Shuffle pool, to make it random
         pool_of_connections.shuffle(&mut rng);
 
-
         // Create gates and assign connections from the pool
         // This ensures that it's fully connected
         for j in 0..current_width {
-            let typ = if rng.gen_bool(0.5) { Gatetype::Add } else { Gatetype::Mult};
+            let typ = if rng.gen_bool(0.5) {
+                Gatetype::Add
+            } else {
+                Gatetype::Mult
+            };
             // Pick (0,1), then (2,3), etc.
-            let left_in = pool_of_connections[2*j];
-            let right_in = pool_of_connections[2*j+1];
+            let left_in = pool_of_connections[2 * j];
+            let right_in = pool_of_connections[2 * j + 1];
 
             layer.push(Gate::new(typ, left_in, right_in));
         }
         circuit.push(layer);
         current_width = width_next;
     }
-    return circuit
+    return circuit;
 }
 pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> EvaluatedCircuit<F> {
     let mut evaluated_circuit: EvaluatedCircuit<F> = Vec::with_capacity(circuit.len());
@@ -117,17 +135,13 @@ pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> Evaluated
     // We reverse it so evaluated_circuit[0] becomes the final output layer, matching `Circuit`.
     evaluated_circuit.reverse();
 
-    return evaluated_circuit
+    return evaluated_circuit;
 }
 
 /// Takes a vector as input, and changes it to a boolean mapping of its indexes, mapping to its values.
-pub fn convert_to_boolean_mapping<F: Field>(
-    evaluations: Vec<F>,
-) -> impl Fn(&[u64]) -> F {
-
+pub fn convert_to_boolean_mapping<F: Field>(evaluations: Vec<F>) -> impl Fn(&[u64]) -> F {
     // This closure will be returned
     move |bits: &[u64]| {
-
         // `compute_MLE` enumerates points in little-endian bit order, so we
         // must decode indices the same way here.
         let mut index = 0usize;
@@ -140,9 +154,14 @@ pub fn convert_to_boolean_mapping<F: Field>(
     }
 }
 
-
 // Add and mult functionality
-pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+pub fn add_i<F: Field>(
+    circuit: &Circuit,
+    layer: usize,
+    gate_index: usize,
+    b: usize,
+    c: usize,
+) -> F {
     let gate = &circuit[layer][gate_index];
 
     if (gate.typ == Gatetype::Add && gate.left_in == b && gate.right_in == c) {
@@ -151,25 +170,29 @@ pub fn add_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usi
         return F::zero();
     }
 }
-pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
+pub fn add_i_MLE<F: Field>(
+    circuit: &Circuit,
+    layer: usize,
+    input_length: usize,
+) -> DenseMultilinearExtension<F> {
     // Checks what n should be. If we are not in the last layer, we take the length of the layer below.
     //    Else we are at the last layer, and we make n equal to the input length instead.
-    
+
     // We create some vector with a capacity equal to n^2 * length of circuit layer. Stores the evaluations.
     //    This represents all possible input pairs per gate, multiplied with the number of gates.
-    
+
     // The triple for-loop iterates all gates in the outer loop, and uses the 2 inner loops to make all
     //    possible combinations of inputs to the different gates. The evaluation of the gate is then stored in evaluations.
-    
+
     // The number of variables needed to represent all combinations is computed in num_vars.
     //    We then convert the indices of the evaluation vector for some boolean mapping to its values.
     //    If evaluations[3] -> 1, we get the mapping (0,1,1) -> 1, if num_vars == 3
-    
+
     // *********************************************************************************************
     let n = if layer + 1 < circuit.len() {
         circuit[layer + 1].len()
     } else {
-       input_length
+        input_length
     };
 
     let a_bits = circuit[layer].len().next_power_of_two().ilog2() as usize;
@@ -192,7 +215,13 @@ pub fn add_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) 
 
     DenseMultilinearExtension::from_evaluations_vec(num_vars, evaluations)
 }
-pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: usize, c: usize) -> F {
+pub fn mult_i<F: Field>(
+    circuit: &Circuit,
+    layer: usize,
+    gate_index: usize,
+    b: usize,
+    c: usize,
+) -> F {
     let gate = &circuit[layer][gate_index];
 
     if (gate.typ == Gatetype::Mult && gate.left_in == b && gate.right_in == c) {
@@ -201,7 +230,11 @@ pub fn mult_i<F:Field>(circuit: &Circuit, layer: usize, gate_index: usize, b: us
         return F::zero();
     }
 }
-pub fn mult_i_MLE<F:Field>(circuit: &Circuit, layer: usize, input_length: usize) -> DenseMultilinearExtension<F> {
+pub fn mult_i_MLE<F: Field>(
+    circuit: &Circuit,
+    layer: usize,
+    input_length: usize,
+) -> DenseMultilinearExtension<F> {
     // See add_i_MLE for documentation
     let n = if layer + 1 < circuit.len() {
         circuit[layer + 1].len()
