@@ -17,7 +17,7 @@ pub struct OptimizedProver<F: Field, P: SumCheckPoly<F>> {
 impl<F: Field, P:SumCheckPoly<F>> OptimizedProver<F, P> {
     /// Create a new [`OptimizedProver`] where the polynomial g = p * q.
     pub fn new(p: P, q: P) -> Self {
-        let num_vars = p.num_vars(); // Correct num_vars?
+        let num_vars = p.num_vars();
 
         let mut p_vals = Vec::with_capacity(1 << num_vars);
         let mut q_vals = Vec::with_capacity(1 << num_vars);

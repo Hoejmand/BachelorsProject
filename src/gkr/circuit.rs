@@ -99,6 +99,14 @@ pub fn create_random_circuit<R: Rng>(depth: usize, max_width: usize, mut rng: R)
     }
     return circuit;
 }
+
+pub fn count_gates(circuit: Circuit) -> usize {
+    let mut count = 0;
+    for layer in circuit {
+        count += layer.len();
+    }
+    count
+}
 pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> EvaluatedCircuit<F> {
     let mut evaluated_circuit: EvaluatedCircuit<F> = Vec::with_capacity(circuit.len());
 

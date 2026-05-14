@@ -4,7 +4,7 @@ use ark_serialize::{CanonicalSerialize, Compress};
 use ark_std::rand::{rngs::StdRng, SeedableRng};
 use ark_std::UniformRand;
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion, Throughput};
-use rust_implementation::gkr::circuit::{create_random_circuit, Circuit};
+use rust_implementation::gkr::circuit::{count_gates, create_random_circuit, Circuit};
 use rust_implementation::gkr::optimized_prover::{
     OptimizedLayerSumcheckProver, OptimizedProver as OptimizedGkrProver,
 };
@@ -23,6 +23,7 @@ struct SweepConfig {
     max_widths: &'static [usize],
     circuit_seeds: &'static [u64],
     input_seeds: &'static [u64],
+    gate_count_seeds: &'static [u64],
 }
 
 const SWEEP: SweepConfig = SweepConfig {
@@ -30,6 +31,7 @@ const SWEEP: SweepConfig = SweepConfig {
     max_widths: &[4, 8, 16, 24, 32, 64],
     circuit_seeds: &[123, 456, 789],
     input_seeds: &[1, 2, 3],
+    gate_count_seeds: &[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
 };
 
 const CHALLENGE_SEED: u64 = 456;
@@ -368,6 +370,49 @@ fn bench_full_protocol_width_scaling(c: &mut Criterion) {
             let id = BenchmarkId::new(
                 format!("d{fixed_depth}_c{circuit_seed}_i{input_seed}_bytes{total_bytes}"),
                 format!("w{max_width}"),
+            );
+            group.bench_with_input(id, &case, |b, case| {
+                b.iter_batched(
+                    || {
+                        (
+                            case.circuit.clone(),
+                            case.input.clone(),
+                            StdRng::seed_from_u64(CHALLENGE_SEED),
+                        )
+                    },
+                    |(circuit, input, mut rng)| {
+                        protocol_fn(black_box(circuit), black_box(input), &mut rng)
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+
+        group.finish();
+    }
+}
+
+fn bench_full_protocol_gate_count(c: &mut Criterion) {
+    let input_seed = 1;
+    let max_width = 10;
+    let depth = 10;
+
+    for (protocol_name, protocol_fn) in PROTOCOLS {
+        let mut group = c.benchmark_group(format!("gkr/full_protocol/{protocol_name}/count_sweep"));
+        group
+            .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+
+        for &seed in SWEEP.gate_count_seeds {
+            let case = make_case(depth, max_width, seed, input_seed);
+            let gate_count = count_gates(case.circuit.clone());
+
+            group.throughput(Throughput::Elements(gate_count as u64));
+
+
+            let id = BenchmarkId::new(
+                format!("c{seed}_i{input_seed}_d{depth}_w{max_width}"),
+                format!("g{gate_count}"),
             );
             group.bench_with_input(id, &case, |b, case| {
                 b.iter_batched(
@@ -749,15 +794,19 @@ fn bench_line_trick(c: &mut Criterion) {
     }
 }
 
+
+
+
 criterion_group!(
     benches,
-    bench_full_protocol_depth_scaling,
+    bench_full_protocol_gate_count,
+    /* bench_full_protocol_depth_scaling,
     bench_full_protocol_width_scaling,
     bench_seed_variance,
     bench_prover_new,
     bench_prove_layer,
     bench_verify_layer,
     bench_build_q,
-    bench_line_trick,
+    bench_line_trick,*/
 );
 criterion_main!(benches);
