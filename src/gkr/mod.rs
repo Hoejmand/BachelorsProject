@@ -12,6 +12,7 @@ pub mod optimized_prover;
 pub mod prover;
 pub mod variate_polynomial;
 pub mod verifier;
+pub mod custom_circuit;
 
 #[cfg(test)]
 mod tests;

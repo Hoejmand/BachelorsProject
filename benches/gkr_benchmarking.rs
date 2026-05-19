@@ -4,10 +4,11 @@ use ark_serialize::{CanonicalSerialize, Compress};
 use ark_std::rand::{rngs::StdRng, SeedableRng};
 use ark_std::UniformRand;
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion, Throughput};
-use rust_implementation::gkr::circuit::{count_gates, create_random_circuit, Circuit};
+use rust_implementation::gkr::circuit::{count_gates, create_random_circuit, find_all_widths, find_max_width, Circuit};
 use rust_implementation::gkr::optimized_prover::{
     OptimizedLayerSumcheckProver, OptimizedProver as OptimizedGkrProver,
 };
+use rust_implementation::gkr::custom_circuit;
 use rust_implementation::gkr::prover::{GkrLayerProver, LayerSumcheckProver, Prover as GkrProver};
 use rust_implementation::gkr::verifier::{LayerVerification, Verifier as GkrVerifier};
 use rust_implementation::gkr::{run_gkr_protocol, run_optimized_gkr_protocol};
@@ -15,7 +16,7 @@ use rust_implementation::sum_check::verifier::{
     FinalRound, Verifier as SumCheckVerifier, VerifierRoundResult,
 };
 use std::hint::black_box;
-
+use rust_implementation::gkr::custom_circuit::create_custom_circuit;
 // ── Sweep parameters ────────────────────────────────────────────────────────
 
 struct SweepConfig {
@@ -24,6 +25,9 @@ struct SweepConfig {
     circuit_seeds: &'static [u64],
     input_seeds: &'static [u64],
     gate_count_seeds: &'static [u64],
+    gate_37_seeds: &'static [u64],
+    custom_circuits: &'static [(&'static str, &'static [usize])],
+
 }
 
 const SWEEP: SweepConfig = SweepConfig {
@@ -32,6 +36,39 @@ const SWEEP: SweepConfig = SweepConfig {
     circuit_seeds: &[123, 456, 789],
     input_seeds: &[1, 2, 3],
     gate_count_seeds: &[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+    gate_37_seeds: &[4,13,15],
+    custom_circuits: &[
+        /*("flat",        &[1, 2, 4, 6, 6, 6, 6, 6, 6, 6]),   // 49
+        ("bell",        &[1, 2, 4, 6, 8, 8, 8, 6, 4, 2]),   // 49
+        ("ramp_up",     &[1, 2, 3, 4, 5, 5, 6, 7, 8, 8]),   // 49
+        ("ramp_down",   &[1, 2, 4, 8, 8, 7, 6, 5, 4, 4]),   // 49
+        ("late_spike",  &[1, 2, 3, 4, 4, 5, 6, 7, 8, 9]),   // 49
+        ("early_spike", &[1, 2, 4, 8, 8, 8, 7, 5, 4, 2]),   // 49
+        ("sawtooth",    &[1, 2, 4, 3, 6, 4, 8, 5, 10, 6]),  // 49
+        ("front_heavy", &[1, 2, 4, 8, 8, 7, 5, 5, 5, 4]),   // 49
+        ("back_heavy",  &[1, 2, 2, 3, 3, 5, 6, 8, 9, 10]),  // 49*/
+
+        // --- Theory 1: does position matter even when max width ≤ 8? ---
+        // If back_heavy_mw8 is slow → position wins regardless of width threshold
+        ("back_heavy_mw8",     &[1, 2, 4, 5, 6, 7, 8, 8, 8, 8]),  // 49 gates, max=8, back-loaded
+        ("back_heavy_mw8_v2",  &[1, 2, 3, 4, 7, 8, 8, 8, 8, 8]),  // 49 gates, max=8, even more back-loaded
+        // If front_heavy_mw10 is fast → position wins even with high max width
+        ("front_heavy_mw10",   &[1, 2, 4, 8, 10, 8, 6, 5, 5, 5]), // 49 gates, max=10, front-loaded
+        ("front_heavy_mw10_v2",&[1, 2, 4, 8, 10, 9, 7, 5, 3, 3]), // 49 gates, max=10, sharper front spike
+
+        // --- Theory 3: same late-spike shape, sweep max width 6→10, gates=43 ---
+        // Isolates whether cost grows smoothly or cliffs at a threshold
+        ("late_spike_mw6",     &[1, 2, 4, 6, 6, 6, 6, 6, 6, 6]),  // 43 gates, max=6
+        ("late_spike_mw7",     &[1, 2, 3, 4, 5, 7, 7, 7, 7, 7]),  // 43 gates, max=7
+        ("late_spike_mw8",     &[1, 2, 3, 4, 5, 6, 6, 8, 8, 8]),  // 43 gates, max=8
+        ("late_spike_mw9",     &[1, 2, 3, 4, 5, 6, 6, 7, 9, 9]),  // 43 gates, max=9
+        ("late_spike_mw10",    &[1, 2, 3, 4, 5, 5, 6, 7, 10, 10]),// 43 gates, max=10
+
+        // --- Theory 4: one big spike vs spread-out mass near input, gates=49 ---
+        // Does the max width of any single layer dominate, or is total back-mass what matters?
+        ("one_spike_end",      &[1, 2, 3, 5, 6, 7, 7, 9, 9, 9]),  // 49 gates, one spike of 9 at end
+        ("three_medium_end",   &[1, 2, 4, 7, 8, 8, 7, 6, 6, 6]),  // 49 gates, spread mass, max=8
+    ],
 };
 
 const CHALLENGE_SEED: u64 = 456;
@@ -90,6 +127,21 @@ fn make_case(depth: usize, max_width: usize, circuit_seed: u64, input_seed: u64)
         depth,
         max_width,
     }
+}
+
+fn make_custom_case(widths: &[usize], input_seed: u64) -> GkrCase {
+    let circuit_seed = 123;
+    let circuit_rng = StdRng::seed_from_u64(circuit_seed);
+    let circuit = create_custom_circuit(widths.to_vec(), circuit_rng)
+        .expect("Invalid widths");
+
+    let depth = widths.len();
+    let max_width = *widths.iter().max().unwrap();
+
+    let mut input_rng = StdRng::seed_from_u64(input_seed);
+    let input = (0..max_width).map(|_| Fr::rand(&mut input_rng)).collect();
+
+    GkrCase { circuit, input, depth, max_width }
 }
 
 fn interesting_layers(depth: usize) -> Vec<usize> {
@@ -392,13 +444,13 @@ fn bench_full_protocol_width_scaling(c: &mut Criterion) {
     }
 }
 
-fn bench_full_protocol_gate_count(c: &mut Criterion) {
+fn bench_full_protocol_gates_and_width(c: &mut Criterion) {
     let input_seed = 1;
     let max_width = 10;
     let depth = 10;
 
     for (protocol_name, protocol_fn) in PROTOCOLS {
-        let mut group = c.benchmark_group(format!("gkr/full_protocol/{protocol_name}/count_sweep"));
+        let mut group = c.benchmark_group(format!("gkr/full_protocol/{protocol_name}/find_gates_and_width"));
         group
             .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
             .sample_size(SAMPLE_SIZE);
@@ -406,14 +458,62 @@ fn bench_full_protocol_gate_count(c: &mut Criterion) {
         for &seed in SWEEP.gate_count_seeds {
             let case = make_case(depth, max_width, seed, input_seed);
             let gate_count = count_gates(case.circuit.clone());
+            let layer_widths = find_all_widths(case.circuit.clone());
 
             group.throughput(Throughput::Elements(gate_count as u64));
 
+            // Shortening for space friendly printing in terminal
+            let widths_str = layer_widths.iter().map(|w| w.to_string()).collect::<Vec<_>>().join("-");
+
 
             let id = BenchmarkId::new(
-                format!("c{seed}_i{input_seed}_d{depth}_w{max_width}"),
-                format!("g{gate_count}"),
+                format!("c{seed}_i{input_seed}_d{depth}_mw{max_width}"),
+                format!("widths[{widths_str}]_gates{gate_count}"),
             );
+            group.bench_with_input(id, &case, |b, case| {
+                b.iter_batched(
+                    || {
+                        (
+                            case.circuit.clone(),
+                            case.input.clone(),
+                            StdRng::seed_from_u64(CHALLENGE_SEED),
+                        )
+                    },
+                    |(circuit, input, mut rng)| {
+                        protocol_fn(black_box(circuit), black_box(input), &mut rng)
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+
+        group.finish();
+    }
+}
+
+fn bench_full_protocol_custom_shapes(c: &mut Criterion) {
+    let input_seed = 1;
+
+    for (protocol_name, protocol_fn) in PROTOCOLS {
+        let mut group = c.benchmark_group(format!("gkr/full_protocol/{protocol_name}/custom_shapes"));
+        group
+            .measurement_time(std::time::Duration::from_secs(TARGET_SECS))
+            .sample_size(SAMPLE_SIZE);
+
+        for &(name, widths) in SWEEP.custom_circuits {
+            let case = make_custom_case(widths, input_seed);
+            let gate_count = count_gates(case.circuit.clone());
+            let layer_widths = find_all_widths(case.circuit.clone());
+
+            group.throughput(Throughput::Elements(gate_count as u64));
+
+            let widths_str = layer_widths.iter().map(|w| w.to_string()).collect::<Vec<_>>().join("-");
+
+            let id = BenchmarkId::new(
+                format!("{name}_i{input_seed}"),
+                format!("widths[{widths_str}]_gates{gate_count}"),
+            );
+
             group.bench_with_input(id, &case, |b, case| {
                 b.iter_batched(
                     || {
@@ -799,8 +899,9 @@ fn bench_line_trick(c: &mut Criterion) {
 
 criterion_group!(
     benches,
-    bench_full_protocol_gate_count,
-    /* bench_full_protocol_depth_scaling,
+    bench_full_protocol_custom_shapes,
+    //bench_full_protocol_gates_and_width,
+    /*bench_full_protocol_depth_scaling,
     bench_full_protocol_width_scaling,
     bench_seed_variance,
     bench_prover_new,

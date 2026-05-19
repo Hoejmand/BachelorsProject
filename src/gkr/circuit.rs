@@ -107,6 +107,24 @@ pub fn count_gates(circuit: Circuit) -> usize {
     }
     count
 }
+
+pub fn find_max_width(circuit: Circuit) -> usize {
+    let mut result = 0;
+    for layer in circuit {
+        if (result < layer.len()) {
+            result = layer.len();
+        }
+    }
+    result
+}
+
+pub fn find_all_widths(circuit: Circuit) -> Vec<usize> {
+    let mut result = Vec::new();
+    for layer in circuit {
+        result.push(layer.len());
+    }
+    result
+}
 pub fn evaluate_circuit<F: Field>(circuit: &Circuit, input: Vec<F>) -> EvaluatedCircuit<F> {
     let mut evaluated_circuit: EvaluatedCircuit<F> = Vec::with_capacity(circuit.len());
 
