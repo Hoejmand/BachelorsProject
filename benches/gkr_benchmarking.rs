@@ -38,36 +38,22 @@ const SWEEP: SweepConfig = SweepConfig {
     gate_count_seeds: &[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
     gate_37_seeds: &[4,13,15],
     custom_circuits: &[
-        /*("flat",        &[1, 2, 4, 6, 6, 6, 6, 6, 6, 6]),   // 49
-        ("bell",        &[1, 2, 4, 6, 8, 8, 8, 6, 4, 2]),   // 49
-        ("ramp_up",     &[1, 2, 3, 4, 5, 5, 6, 7, 8, 8]),   // 49
-        ("ramp_down",   &[1, 2, 4, 8, 8, 7, 6, 5, 4, 4]),   // 49
-        ("late_spike",  &[1, 2, 3, 4, 4, 5, 6, 7, 8, 9]),   // 49
-        ("early_spike", &[1, 2, 4, 8, 8, 8, 7, 5, 4, 2]),   // 49
-        ("sawtooth",    &[1, 2, 4, 3, 6, 4, 8, 5, 10, 6]),  // 49
-        ("front_heavy", &[1, 2, 4, 8, 8, 7, 5, 5, 5, 4]),   // 49
-        ("back_heavy",  &[1, 2, 2, 3, 3, 5, 6, 8, 9, 10]),  // 49*/
-
-        // --- Theory 1: does position matter even when max width ≤ 8? ---
-        // If back_heavy_mw8 is slow → position wins regardless of width threshold
-        ("back_heavy_mw8",     &[1, 2, 4, 5, 6, 7, 8, 8, 8, 8]),  // 49 gates, max=8, back-loaded
-        ("back_heavy_mw8_v2",  &[1, 2, 3, 4, 7, 8, 8, 8, 8, 8]),  // 49 gates, max=8, even more back-loaded
-        // If front_heavy_mw10 is fast → position wins even with high max width
-        ("front_heavy_mw10",   &[1, 2, 4, 8, 10, 8, 6, 5, 5, 5]), // 49 gates, max=10, front-loaded
-        ("front_heavy_mw10_v2",&[1, 2, 4, 8, 10, 9, 7, 5, 3, 3]), // 49 gates, max=10, sharper front spike
-
-        // --- Theory 3: same late-spike shape, sweep max width 6→10, gates=43 ---
-        // Isolates whether cost grows smoothly or cliffs at a threshold
-        ("late_spike_mw6",     &[1, 2, 4, 6, 6, 6, 6, 6, 6, 6]),  // 43 gates, max=6
-        ("late_spike_mw7",     &[1, 2, 3, 4, 5, 7, 7, 7, 7, 7]),  // 43 gates, max=7
-        ("late_spike_mw8",     &[1, 2, 3, 4, 5, 6, 6, 8, 8, 8]),  // 43 gates, max=8
-        ("late_spike_mw9",     &[1, 2, 3, 4, 5, 6, 6, 7, 9, 9]),  // 43 gates, max=9
-        ("late_spike_mw10",    &[1, 2, 3, 4, 5, 5, 6, 7, 10, 10]),// 43 gates, max=10
-
-        // --- Theory 4: one big spike vs spread-out mass near input, gates=49 ---
-        // Does the max width of any single layer dominate, or is total back-mass what matters?
-        ("one_spike_end",      &[1, 2, 3, 5, 6, 7, 7, 9, 9, 9]),  // 49 gates, one spike of 9 at end
-        ("three_medium_end",   &[1, 2, 4, 7, 8, 8, 7, 6, 6, 6]),  // 49 gates, spread mass, max=8
+        ("late_spike_mw2",  &[1, 2, 2, 2, 2, 2, 2, 2, 2, 2]),
+        ("late_spike_mw3",  &[1, 2, 2, 2, 2, 2, 2, 2, 3, 3]),
+        ("late_spike_mw4",  &[1, 2, 2, 2, 2, 3, 3, 4, 4, 4]),
+        ("late_spike_mw5",  &[1, 2, 2, 3, 3, 4, 4, 5, 5, 5]),
+        ("late_spike_mw6",  &[1, 2, 4, 6, 6, 6, 6, 6, 6, 6]),
+        ("late_spike_mw7",  &[1, 2, 3, 4, 5, 7, 7, 7, 7, 7]),
+        ("late_spike_mw8",  &[1, 2, 3, 4, 5, 6, 6, 8, 8, 8]),
+        ("late_spike_mw9",  &[1, 2, 3, 4, 5, 6, 6, 7, 9, 9]),
+        ("late_spike_mw10", &[1, 2, 3, 4, 5, 5, 6, 7, 10, 10]),
+        ("late_spike_mw11", &[1, 2, 3, 4, 5, 6, 6, 7, 9, 11]),
+        ("late_spike_mw12", &[1, 2, 3, 4, 5, 6, 6, 6, 12, 12]),
+        ("late_spike_mw13", &[1, 2, 3, 4, 5, 6, 7, 7, 13, 13]),
+        ("late_spike_mw14", &[1, 2, 3, 4, 5, 6, 7, 7, 14, 14]),
+        ("late_spike_mw15", &[1, 2, 3, 4, 5, 6, 7, 8, 15, 15]),
+        ("late_spike_mw16", &[1, 2, 4, 8, 8, 8, 8, 8, 16, 16]),
+        ("late_spike_mw17", &[1, 2, 4, 8, 8, 7, 8, 8, 16, 17]),
     ],
 };
 
